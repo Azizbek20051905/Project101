@@ -1,0 +1,320 @@
+{% extends 'base.html' %}
+
+{% block title %}Settings — Project101{% endblock %}
+
+{% block extra_css %}
+.settings-page { max-width: 1000px; margin: 0 auto; padding: 2rem 0; }
+.settings-layout { display: grid; grid-template-columns: 220px 1fr; gap: 2rem; align-items: start; }
+@media (max-width: 768px) {
+  .settings-layout { grid-template-columns: 1fr; }
+  .settings-nav { display: none; }
+  .settings-nav-select { display: block !important; margin-bottom: 1rem; }
+}
+.settings-nav-select { display: none; width: 100%; padding: 0.6rem 0.75rem; font-size: 0.9375rem; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text); }
+
+.settings-nav {
+  position: sticky;
+  top: 5rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.5rem;
+  box-shadow: var(--shadow);
+}
+.settings-nav a {
+  display: block;
+  padding: 0.6rem 0.75rem;
+  font-size: 0.9375rem;
+  color: var(--text-muted);
+  text-decoration: none;
+  border-radius: var(--radius-sm);
+  transition: background 0.15s, color 0.15s;
+}
+.settings-nav a:hover { color: var(--text); background: var(--bg-elevated); }
+.settings-nav a.active { color: var(--accent); font-weight: 600; background: rgba(59, 130, 246, 0.1); }
+.settings-nav a.danger { color: #f87171; }
+.settings-nav a.danger:hover { background: rgba(248, 113, 113, 0.1); }
+.settings-nav a.danger.active { background: rgba(248, 113, 113, 0.15); }
+
+.settings-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.75rem;
+  box-shadow: var(--shadow);
+  margin-bottom: 0;
+}
+.settings-card h2 { font-size: 1.125rem; font-weight: 600; margin: 0 0 1.25rem; color: var(--text); }
+.settings-card.danger-zone { border-color: rgba(248, 113, 113, 0.3); background: rgba(248, 113, 113, 0.04); }
+.settings-card.danger-zone h2 { color: #f87171; }
+
+.settings-msg { padding: 0.75rem 1rem; border-radius: var(--radius-sm); margin-bottom: 1.25rem; font-size: 0.9375rem; }
+.settings-msg.success { background: rgba(34, 197, 94, 0.12); border: 1px solid rgba(34, 197, 94, 0.3); color: #22c55e; }
+.settings-msg.error { background: rgba(248, 113, 113, 0.12); border: 1px solid rgba(248, 113, 113, 0.3); color: #f87171; }
+
+.form-group { margin-bottom: 1rem; }
+.form-group label { display: block; font-size: 0.875rem; font-weight: 500; color: var(--text-muted); margin-bottom: 0.35rem; }
+.form-input {
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.9375rem;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-family: inherit;
+}
+.form-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2); }
+.form-input::placeholder { color: var(--text-muted); opacity: 0.8; }
+textarea.form-input { min-height: 80px; resize: vertical; }
+.form-error { font-size: 0.8125rem; color: #f87171; margin-top: 0.25rem; }
+.form-hint { font-size: 0.8125rem; color: var(--text-muted); margin-top: 0.25rem; }
+
+.btn-primary { padding: 0.6rem 1.25rem; font-size: 0.9375rem; font-weight: 600; background: var(--accent); color: #fff; border: none; border-radius: var(--radius-sm); cursor: pointer; }
+.btn-primary:hover { background: var(--accent-hover); }
+.btn-danger { padding: 0.6rem 1.25rem; font-size: 0.9375rem; font-weight: 600; background: #dc2626; color: #fff; border: none; border-radius: var(--radius-sm); cursor: pointer; }
+.btn-danger:hover { background: #b91c1c; }
+
+.account-readonly { font-size: 0.9375rem; color: var(--text-muted); margin-bottom: 0.5rem; }
+.provider-list { list-style: none; padding: 0; margin: 0.5rem 0 0; }
+.provider-list li { display: flex; align-items: center; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid var(--border); font-size: 0.9375rem; }
+.provider-list li:last-child { border-bottom: none; }
+.provider-badge { font-size: 0.75rem; padding: 0.2rem 0.5rem; background: rgba(34, 197, 94, 0.2); color: #22c55e; border-radius: 999px; }
+
+.toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 0.75rem 0; border-bottom: 1px solid var(--border); }
+.toggle-row:last-child { border-bottom: none; }
+.toggle-row label { margin: 0; font-weight: 500; color: var(--text); font-size: 0.9375rem; }
+.toggle-switch { position: relative; width: 44px; height: 24px; background: var(--bg-elevated); border-radius: 999px; cursor: pointer; border: 1px solid var(--border); }
+.toggle-switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; background: var(--text-muted); border-radius: 50%; transition: transform 0.2s; }
+.toggle-switch.on { background: var(--accent); border-color: var(--accent); }
+.toggle-switch.on::after { transform: translateX(20px); background: #fff; }
+.toggle-input { position: absolute; opacity: 0; width: 0; height: 0; }
+
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 1rem; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.2s, visibility 0.2s; }
+.modal-overlay.open { opacity: 1; visibility: visible; pointer-events: auto; }
+.modal-box { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem; max-width: 400px; width: 100%; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.4); }
+.modal-box h3 { margin: 0 0 0.5rem; color: var(--text); font-size: 1.125rem; }
+.modal-box p { color: var(--text-muted); font-size: 0.9375rem; margin-bottom: 1rem; }
+.modal-actions { display: flex; gap: 0.5rem; justify-content: flex-end; }
+{% endblock %}
+
+{% block content %}
+<div class="settings-page">
+  <h1 style="font-size: 1.5rem; font-weight: 700; margin: 0 0 1.5rem; color: var(--text);">Settings</h1>
+
+  {% if success_message %}
+  <div class="settings-msg success" role="alert">{{ success_message }}</div>
+  {% endif %}
+  {% if error_message %}
+  <div class="settings-msg error" role="alert">{{ error_message }}</div>
+  {% endif %}
+
+  <select class="settings-nav-select" id="settings-section-select" aria-label="Settings section">
+    <option value="profile" {% if section == 'profile' %}selected{% endif %}>Profile</option>
+    <option value="account" {% if section == 'account' %}selected{% endif %}>Account</option>
+    <option value="security" {% if section == 'security' %}selected{% endif %}>Security</option>
+    <option value="notifications" {% if section == 'notifications' %}selected{% endif %}>Notifications</option>
+    <option value="danger" {% if section == 'danger' %}selected{% endif %}>Danger Zone</option>
+  </select>
+
+  <div class="settings-layout">
+    <nav class="settings-nav" aria-label="Settings sections">
+      <a href="{% url 'settings' %}?section=profile" class="{% if section == 'profile' %}active{% endif %}">Profile</a>
+      <a href="{% url 'settings' %}?section=account" class="{% if section == 'account' %}active{% endif %}">Account</a>
+      <a href="{% url 'settings' %}?section=security" class="{% if section == 'security' %}active{% endif %}">Security</a>
+      <a href="{% url 'settings' %}?section=notifications" class="{% if section == 'notifications' %}active{% endif %}">Notifications</a>
+      <a href="{% url 'settings' %}?section=danger" class="danger {% if section == 'danger' %}active{% endif %}">Danger Zone</a>
+    </nav>
+
+    <div class="settings-content">
+      {% if section == 'profile' %}
+      <div class="settings-card">
+        <h2>Profile</h2>
+        <form method="post" action="{% url 'settings' %}?section=profile" enctype="multipart/form-data">
+          {% csrf_token %}
+          <input type="hidden" name="form_section" value="profile">
+          <div class="form-group">
+            <label for="id_username">Username</label>
+            <input type="text" name="username" id="id_username" class="form-input" value="{{ profile_form.username.value|default:user.username }}" required maxlength="150">
+            {% if profile_form.username.errors %}<p class="form-error">{{ profile_form.username.errors.0 }}</p>{% endif %}
+          </div>
+          <div class="form-group">
+            <label for="id_email">Email</label>
+            <input type="email" name="email" id="id_email" class="form-input" value="{{ profile_form.email.value|default:user.email }}" required>
+            {% if profile_form.email.errors %}<p class="form-error">{{ profile_form.email.errors.0 }}</p>{% endif %}
+          </div>
+          <div class="form-group">
+            <label for="id_bio">Bio</label>
+            <textarea name="bio" id="id_bio" class="form-input" rows="3" maxlength="500">{{ profile_form.bio.value|default:profile.bio }}</textarea>
+          </div>
+          <div class="form-group">
+            <label for="id_website">Website</label>
+            <input type="url" name="website" id="id_website" class="form-input" value="{{ profile_form.website.value|default:profile.website }}" placeholder="https://">
+          </div>
+          <div class="form-group">
+            <label for="id_github">GitHub profile link</label>
+            <input type="url" name="github" id="id_github" class="form-input" value="{{ profile_form.github.value|default:profile.github }}" placeholder="https://github.com/">
+          </div>
+          <div class="form-group">
+            <label for="id_avatar">Profile picture</label>
+            <input type="file" name="avatar" id="id_avatar" class="form-input" accept="image/*">
+            <p class="form-hint">Upload a new avatar. Stored in /media/avatars/</p>
+          </div>
+          <button type="submit" class="btn-primary">Save changes</button>
+        </form>
+      </div>
+      {% endif %}
+
+      {% if section == 'account' %}
+      <div class="settings-card">
+        <h2>Account</h2>
+        <p class="account-readonly"><strong>Username</strong> {{ user.username }}</p>
+        <p class="account-readonly"><strong>Date joined</strong> {{ user.date_joined|date:"F j, Y" }}</p>
+        <form method="post" action="{% url 'settings' %}?section=account" style="margin-top: 1rem;">
+          {% csrf_token %}
+          <input type="hidden" name="form_section" value="account">
+          <div class="form-group">
+            <label for="id_email_account">Email</label>
+            <input type="email" name="email" id="id_email_account" class="form-input" value="{{ email_form.email.value|default:user.email }}" required>
+            {% if email_form.email.errors %}<p class="form-error">{{ email_form.email.errors.0 }}</p>{% endif %}
+          </div>
+          <button type="submit" class="btn-primary">Update email</button>
+        </form>
+        <h3 style="font-size: 0.9375rem; font-weight: 600; margin: 1.5rem 0 0.5rem; color: var(--text-muted);">Connected login providers</h3>
+        <ul class="provider-list">
+          <li><span>Google</span> {% if 'google' in connected_providers %}<span class="provider-badge">Connected</span>{% else %}<span style="color: var(--text-muted); font-size: 0.875rem;">Not connected</span>{% endif %}</li>
+          <li><span>GitHub</span> {% if 'github' in connected_providers %}<span class="provider-badge">Connected</span>{% else %}<span style="color: var(--text-muted); font-size: 0.875rem;">Not connected</span>{% endif %}</li>
+        </ul>
+      </div>
+      {% endif %}
+
+      {% if section == 'security' %}
+      <div class="settings-card">
+        <h2>Security</h2>
+        <form method="post" action="{% url 'settings' %}?section=security">
+          {% csrf_token %}
+          <input type="hidden" name="form_section" value="security">
+          <div class="form-group">
+            <label for="id_old_password">Current password</label>
+            <input type="password" name="old_password" id="id_old_password" class="form-input" required autocomplete="current-password">
+            {% if password_form.old_password.errors %}<p class="form-error">{{ password_form.old_password.errors.0 }}</p>{% endif %}
+          </div>
+          <div class="form-group">
+            <label for="id_new_password1">New password</label>
+            <input type="password" name="new_password1" id="id_new_password1" class="form-input" required autocomplete="new-password">
+            {% if password_form.new_password1.errors %}<p class="form-error">{{ password_form.new_password1.errors.0 }}</p>{% endif %}
+          </div>
+          <div class="form-group">
+            <label for="id_new_password2">Confirm new password</label>
+            <input type="password" name="new_password2" id="id_new_password2" class="form-input" required autocomplete="new-password">
+            {% if password_form.new_password2.errors %}<p class="form-error">{{ password_form.new_password2.errors.0 }}</p>{% endif %}
+          </div>
+          <button type="submit" class="btn-primary">Change password</button>
+        </form>
+      </div>
+      {% endif %}
+
+      {% if section == 'notifications' %}
+      <div class="settings-card">
+        <h2>Notifications</h2>
+        <form method="post" action="{% url 'settings' %}?section=notifications" id="notifications-form">
+          {% csrf_token %}
+          <input type="hidden" name="form_section" value="notifications">
+          <div class="toggle-row">
+            <label for="id_email_activity">Email notifications for new activity</label>
+            <span class="toggle-switch {% if notification_form.email_activity.value %}on{% endif %}" id="toggle-email_activity" role="button" tabindex="0" aria-pressed="{% if notification_form.email_activity.value %}true{% else %}false{% endif %}"></span>
+            <input type="checkbox" name="email_activity" id="id_email_activity" class="toggle-input" {% if notification_form.email_activity.value %}checked{% endif %} value="1">
+          </div>
+          <div class="toggle-row">
+            <label for="id_weekly_reminder">Weekly progress reminder</label>
+            <span class="toggle-switch {% if notification_form.weekly_reminder.value %}on{% endif %}" id="toggle-weekly_reminder" role="button" tabindex="0"></span>
+            <input type="checkbox" name="weekly_reminder" id="id_weekly_reminder" class="toggle-input" {% if notification_form.weekly_reminder.value %}checked{% endif %} value="1">
+          </div>
+          <div class="toggle-row">
+            <label for="id_completion_reminder">Project completion reminder</label>
+            <span class="toggle-switch {% if notification_form.completion_reminder.value %}on{% endif %}" id="toggle-completion_reminder" role="button" tabindex="0"></span>
+            <input type="checkbox" name="completion_reminder" id="id_completion_reminder" class="toggle-input" {% if notification_form.completion_reminder.value %}checked{% endif %} value="1">
+          </div>
+          <button type="submit" class="btn-primary" style="margin-top: 1rem;">Save preferences</button>
+        </form>
+      </div>
+      {% endif %}
+
+      {% if section == 'danger' %}
+      <div class="settings-card danger-zone">
+        <h2>Danger Zone</h2>
+        <p style="color: var(--text-muted); font-size: 0.9375rem; margin-bottom: 1rem;">Once you delete your account, there is no going back. Your user, profile, and all projects will be removed.</p>
+        <button type="button" class="btn-danger" id="btn-delete-account">Delete account</button>
+
+        <div class="modal-overlay" id="delete-modal" aria-hidden="true">
+          <div class="modal-box">
+            <h3>Delete account?</h3>
+            <p>Are you sure you want to delete your account? This action cannot be undone.</p>
+            <form method="post" action="{% url 'settings' %}?section=danger" id="delete-form">
+              {% csrf_token %}
+              <input type="hidden" name="form_section" value="delete">
+              <div class="form-group">
+                <label for="id_password">Confirm your password</label>
+                <input type="password" name="password" id="id_password" class="form-input" required autocomplete="current-password">
+                {% if delete_form.password.errors %}<p class="form-error">{{ delete_form.password.errors.0 }}</p>{% endif %}
+              </div>
+              <div class="modal-actions">
+                <button type="button" class="btn-primary" id="delete-modal-cancel" style="background: var(--bg-elevated); color: var(--text);">Cancel</button>
+                <button type="submit" class="btn-danger">Delete my account</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  var select = document.getElementById('settings-section-select');
+  if (select) {
+    select.addEventListener('change', function() {
+      window.location.href = '{% url "settings" %}?section=' + this.value;
+    });
+  }
+  var deleteBtn = document.getElementById('btn-delete-account');
+  var deleteModal = document.getElementById('delete-modal');
+  var deleteCancel = document.getElementById('delete-modal-cancel');
+  if (deleteBtn && deleteModal) {
+    deleteBtn.addEventListener('click', function() {
+      deleteModal.classList.add('open');
+      deleteModal.setAttribute('aria-hidden', 'false');
+    });
+  }
+  if (deleteCancel && deleteModal) {
+    deleteCancel.addEventListener('click', function() {
+      deleteModal.classList.remove('open');
+      deleteModal.setAttribute('aria-hidden', 'true');
+    });
+  }
+  if (deleteModal) {
+    deleteModal.addEventListener('click', function(e) {
+      if (e.target === deleteModal) {
+        deleteModal.classList.remove('open');
+        deleteModal.setAttribute('aria-hidden', 'true');
+      }
+    });
+  }
+  var toggles = document.querySelectorAll('.toggle-switch');
+  toggles.forEach(function(toggle) {
+    var id = toggle.id;
+    if (!id || !id.startsWith('toggle-')) return;
+    var name = id.replace('toggle-', '');
+    var input = document.getElementById('id_' + name);
+    if (!input) return;
+    toggle.addEventListener('click', function() {
+      input.checked = !input.checked;
+      toggle.classList.toggle('on', input.checked);
+      toggle.setAttribute('aria-pressed', input.checked ? 'true' : 'false');
+    });
+  });
+})();
+</script>
+{% endblock %}

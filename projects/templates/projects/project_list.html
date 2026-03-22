@@ -1,0 +1,1330 @@
+{% extends 'base.html' %}
+
+{% block title %}Projects - Project101{% endblock %}
+
+{% block extra_css %}
+.kanban-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; }
+.kanban-header h1 { margin: 0; }
+.kanban-board {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.25rem;
+  min-height: 400px;
+}
+@media (max-width: 900px) {
+  .kanban-board { grid-template-columns: 1fr; }
+}
+.kanban-column {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem;
+  min-height: 280px;
+  transition: box-shadow 0.2s ease;
+}
+.kanban-column-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+.kanban-column h3 {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  margin: 0;
+}
+.kanban-column.idea h3 { color: #93c5fd; }
+.kanban-column.progress h3 { color: #fcd34d; }
+.kanban-column.done h3 { color: #86efac; }
+.column-count { font-size: 0.75rem; color: var(--text-muted); font-weight: 500; }
+.kanban-cards { min-height: 100px; transition: background 0.2s ease, box-shadow 0.2s ease; }
+.kanban-cards.sortable-drag { background: rgba(59,130,246,0.08); border-radius: var(--radius-sm); }
+body.kanban-dragging .kanban-column .kanban-cards { background: rgba(59,130,246,0.04); }
+body.kanban-dragging .kanban-column .kanban-cards.sortable-drag { background: rgba(59,130,246,0.12); }
+.kanban-card.sortable-ghost { opacity: 0.45; transform: rotate(1deg); }
+.kanban-card.sortable-drag { cursor: grabbing; box-shadow: 0 16px 32px -8px rgba(0,0,0,.4); transform: scale(1.02); z-index: 10; }
+.kanban-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 1rem;
+  margin-bottom: 0.5rem;
+  cursor: grab;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.kanban-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 24px -8px rgba(0,0,0,.35), 0 4px 8px -4px rgba(0,0,0,.2);
+}
+.kanban-card:active { cursor: grabbing; }
+.kanban-card .card-number { font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.25rem; }
+.kanban-card .card-title {
+  font-weight: 600;
+  font-size: 0.9375rem;
+  margin: 0 0 0.35rem;
+  color: var(--text);
+}
+.kanban-card .card-desc {
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+  margin: 0 0 0.5rem;
+  max-height: 2.4em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.4;
+}
+.kanban-card .card-meta { font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.5rem; }
+.kanban-card .card-tags { margin-top: 0.35rem; display: flex; flex-wrap: wrap; gap: 0.25rem; }
+.kanban-card .tag-pill { font-size: 0.65rem; padding: 0.2rem 0.5rem; border-radius: 999px; text-decoration: none; color: #fff; border: none; cursor: pointer; display: inline-block; transition: opacity 0.15s ease; }
+.kanban-card .tag-pill:hover { opacity: 0.9; }
+.kanban-card .tag-pill.no-color { background: var(--bg-elevated); color: var(--text-muted); }
+.kanban-card .card-members { margin-top: 0.35rem; display: flex; flex-wrap: wrap; gap: 0.2rem; align-items: center; }
+.kanban-card .member-avatar { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; border: 1px solid var(--border); background: var(--bg-elevated); }
+.kanban-card .member-initial { width: 22px; height: 22px; border-radius: 50%; background: var(--bg-elevated); border: 1px solid var(--border); font-size: 0.65rem; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; color: var(--text-muted); }
+.kanban-card .card-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--border);
+}
+.kanban-card .badge { margin-right: 0.25rem; }
+.kanban-card select.status-select {
+  font-size: 0.7rem;
+  padding: 0.15rem 0.4rem;
+  width: auto;
+  max-width: 100px;
+  margin: 0;
+}
+.kanban-card .btn-icon { padding: 0.25rem 0.4rem; font-size: 0.75rem; }
+.kanban-card .card-clickable { cursor: pointer; }
+.empty-column-msg {
+  padding: 1.25rem;
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-sm);
+  margin-top: 0.5rem;
+}
+.empty-column-msg.done-msg { color: #86efac; border-color: rgba(34,197,94,0.3); }
+/* Modals */
+.modal-overlay {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.5);
+  z-index: 1000;
+  padding: 1rem;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.2s ease, visibility 0.2s ease;
+}
+.modal-overlay.open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+.modal-overlay.open .modal {
+  transform: scale(1);
+  opacity: 1;
+}
+.modal {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 25px 50px -12px rgba(0,0,0,.4);
+  width: 100%;
+  max-width: 440px;
+  max-height: 90vh;
+  overflow-y: auto;
+  transform: scale(0.96);
+  opacity: 0;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+.modal h2 { margin: 0 0 1rem; font-size: 1.25rem; }
+.modal .modal-close { float: right; background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 1.5rem; line-height: 1; padding: 0; }
+.modal .modal-close:hover { color: var(--text); }
+.modal form { padding: 1.25rem; }
+.modal .form-actions { margin-top: 1rem; display: flex; gap: 0.5rem; align-items: center; }
+.modal .save-status { font-size: 0.8125rem; color: var(--text-muted); margin-left: 0.5rem; }
+.modal .error-msg { color: #f87171; font-size: 0.875rem; margin-top: 0.5rem; }
+/* ─── Drawer / right sidebar ─────────────────────────────── */
+.drawer-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.45);
+  z-index: 1100;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.25s ease, visibility 0.25s ease;
+  backdrop-filter: blur(2px);
+}
+.drawer-overlay.open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+.drawer-panel {
+  /* Layout */
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: min(420px, 100vw);   /* never wider than viewport */
+  height: 100%;
+  /* Overflow: vertical scroll OK, horizontal NEVER */
+  overflow-x: hidden;
+  overflow-y: auto;
+  /* Box model: padding must be INSIDE the width */
+  box-sizing: border-box;
+  padding: 1.75rem 1.5rem 2rem;
+  /* Visual */
+  background: var(--bg-card);
+  border-left: 1px solid var(--border);
+  box-shadow: -12px 0 48px rgba(0,0,0,.35);
+  z-index: 1101;
+  /* Animation */
+  transform: translateX(100%);
+  transition: transform 0.28s cubic-bezier(.4,0,.2,1);
+}
+.drawer-overlay.open .drawer-panel {
+  transform: translateX(0);
+}
+/* Make sure ALL children never escape the drawer width */
+.drawer-panel *,
+.drawer-panel *::before,
+.drawer-panel *::after {
+  box-sizing: border-box;
+  max-width: 100%;
+}
+/* Responsive images & media inside drawer */
+.drawer-panel img,
+.drawer-panel video,
+.drawer-panel iframe,
+.drawer-panel embed,
+.drawer-panel object {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  border-radius: var(--radius-sm, 6px);
+}
+/* Close button — top-right corner */
+.drawer-panel > .modal-close {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  z-index: 1;
+  width: 2rem;
+  height: 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 1.125rem;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+  flex-shrink: 0;
+}
+.drawer-panel > .modal-close:hover {
+  background: var(--border);
+  color: var(--text);
+}
+/* Typography */
+.drawer-panel h2 {
+  margin: 0 2rem 0.35rem 0; /* leave room for close btn */
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.3;
+  word-break: break-word;
+  color: var(--text);
+}
+.drawer-panel .drawer-number {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-bottom: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.drawer-panel .drawer-desc {
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  margin: 0.75rem 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+.drawer-panel .drawer-meta {
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+  margin: 0.35rem 0;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+/* Divider sections */
+.drawer-panel .drawer-section {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+.drawer-panel .drawer-section h3 {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  margin: 0 0 0.75rem;
+}
+/* Comment textarea — full-width, no horizontal overflow */
+.drawer-panel textarea {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  resize: vertical;
+  font-family: inherit;
+}
+/* Members row */
+.drawer-panel .drawer-members {
+  margin: 0.6rem 0;
+  font-size: 0.875rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+/* Action buttons row */
+.drawer-panel .drawer-actions {
+  margin-top: 1.5rem;
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+/* Activity / comment list items */
+.drawer-panel .drawer-activity-item,
+.drawer-panel .drawer-comment-item {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm, 8px);
+  padding: 0.65rem 0.875rem;
+  margin-bottom: 0.5rem;
+  font-size: 0.875rem;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+#project-loading { text-align: center; padding: 2rem; color: var(--text-muted); }
+.shortcut-hint { font-size: 0.75rem; color: var(--text-muted); margin-top: 0.5rem; }
+
+/* ── Mobile responsive fixes ───────────────────────────────── */
+@media (max-width: 768px) {
+  /* ── KANBAN BOARD ── */
+  .kanban-board {
+    grid-template-columns: 1fr;   /* stack columns vertically on mobile */
+    gap: 1rem;
+  }
+  .kanban-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+  .kanban-header > div {
+    width: 100%;
+    justify-content: space-between;
+  }
+  /* Full-width "Create Project" button on mobile */
+  #btn-create-project { width: 100%; justify-content: center; }
+  /* Hide keyboard shortcuts hint on mobile */
+  .shortcut-hint { display: none; }
+
+  /* ── KANBAN CARDS ── */
+  .kanban-card { padding: 0.875rem; }
+  .kanban-card .card-title {
+    white-space: normal;
+    word-break: break-word;
+  }
+  .kanban-card .card-desc { max-height: none; }  /* show more on mobile */
+  .kanban-card .card-tags { flex-wrap: wrap; }
+  .kanban-card .tag-pill { font-size: 0.7rem; }
+  /* Footer: stack badge + select + actions */
+  .kanban-card .card-footer {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+  .kanban-card select.status-select {
+    max-width: 100%;
+    width: 100%;
+    font-size: 0.875rem;
+    padding: 0.35rem 0.5rem;
+    min-height: 36px;
+  }
+  /* Edit/Delete buttons: tap-friendly */
+  .kanban-card .btn-icon {
+    padding: 0.4rem 0.75rem;
+    font-size: 0.8125rem;
+    min-height: 36px;
+  }
+
+  /* ── TAG FILTER ── */
+  #tag-filter { width: 100%; min-width: unset; }
+
+  /* ── MODAL: bottom-sheet on mobile ── */
+  .modal-overlay {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .modal {
+    max-width: 100%;
+    width: 100%;
+    max-height: 92vh;
+    border-radius: var(--radius) var(--radius) 0 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  /* Modal inputs: 16px prevents iOS auto-zoom */
+  .modal input, .modal textarea, .modal select {
+    font-size: 1rem;
+    max-width: 100%;
+  }
+  .modal form { padding: 1rem; }
+  .modal .form-actions { flex-wrap: wrap; gap: 0.5rem; }
+  .modal .form-actions .btn { flex: 1 1 auto; justify-content: center; }
+
+  /* ── DRAWER SIDEBAR: full overlay on mobile ── */
+  .drawer-panel {
+    width: 100% !important;   /* full-width on small screens */
+    max-width: 100% !important;
+    border-left: none;
+    border-top: 1px solid var(--border);
+    border-radius: var(--radius) var(--radius) 0 0;
+    /* Slide up from bottom on mobile */
+    top: auto;
+    bottom: 0;
+    height: 90vh;
+    transform: translateY(100%);
+  }
+  .drawer-overlay.open .drawer-panel {
+    transform: translateY(0);
+  }
+  /* Add drag handle visual on mobile */
+  .drawer-panel::before {
+    content: '';
+    display: block;
+    width: 40px;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    margin: 0 auto 1.25rem;
+  }
+  .drawer-panel textarea {
+    font-size: 1rem;   /* iOS zoom prevention */
+  }
+}
+
+@media (max-width: 480px) {
+  .kanban-column { padding: 0.75rem; }
+  .kanban-card { padding: 0.75rem; }
+  .kanban-card .card-title { font-size: 0.9rem; }
+  /* Make sure long URLs / unbreakable words don't overflow cards */
+  .kanban-card * { overflow-wrap: anywhere; word-break: break-word; }
+  .modal form { padding: 0.875rem; }
+}
+{% endblock %}
+
+{% block content %}
+<div class="kanban-header">
+  <h1>Projects</h1>
+  <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem;">
+    <label for="tag-filter" style="font-size: 0.875rem; color: var(--text-muted);">Tag:</label>
+    <select id="tag-filter" class="navbar-search" style="width: auto; min-width: 140px;">
+      <option value="">All tags</option>
+      {% for t in all_tags %}
+      <option value="{{ t.slug }}" {% if t.slug in selected_tags %}selected{% endif %}>{{ t.name }}</option>
+      {% endfor %}
+    </select>
+    <button type="button" class="btn btn-primary" id="btn-create-project">Create Project</button>
+  </div>
+</div>
+<p class="shortcut-hint">Press <kbd>N</kbd> to create a project · <kbd>/</kbd> to search · <kbd>Esc</kbd> to close</p>
+
+<div id="project-loading">Loading…</div>
+<div id="kanban-board" class="kanban-board" style="display: none;">
+  <div class="kanban-column idea" data-status="idea">
+    <div class="kanban-column-header">
+      <h3>Idea</h3>
+      <span class="column-count" id="count-idea">(0)</span>
+    </div>
+    <div class="kanban-cards" id="column-idea" data-status="idea"></div>
+    <div class="empty-column-msg" id="empty-idea" style="display: none;">No projects here yet.</div>
+  </div>
+  <div class="kanban-column progress" data-status="progress">
+    <div class="kanban-column-header">
+      <h3>In Progress</h3>
+      <span class="column-count" id="count-progress">(0)</span>
+    </div>
+    <div class="kanban-cards" id="column-progress" data-status="progress"></div>
+    <div class="empty-column-msg" id="empty-progress" style="display: none;">No projects here yet.</div>
+  </div>
+  <div class="kanban-column done" data-status="done">
+    <div class="kanban-column-header">
+      <h3>Done</h3>
+      <span class="column-count" id="count-done">(0)</span>
+    </div>
+    <div class="kanban-cards" id="column-done" data-status="done"></div>
+    <div class="empty-column-msg done-msg" id="empty-done" style="display: none;">Finish your first project 🚀</div>
+  </div>
+</div>
+
+<!-- Create Modal -->
+<div class="modal-overlay" id="create-modal" aria-hidden="true">
+  <div class="modal">
+    <div style="padding: 1.25rem 1.25rem 0;">
+      <button type="button" class="modal-close" id="create-modal-close" aria-label="Close">&times;</button>
+      <h2>Create Project</h2>
+    </div>
+    <form id="create-form">
+      <p><label for="create-workspace">Workspace</label>
+        <select name="workspace" id="create-workspace" class="form-input" style="max-width: 100%;">
+          <option value="personal" {% if not current_team %}selected{% endif %}>Personal</option>
+          {% for t in user_teams %}
+          <option value="{{ t.pk }}" {% if current_team and current_team.pk == t.pk %}selected{% endif %}>{{ t.name }}</option>
+          {% endfor %}
+        </select>
+      </p>
+      <p><label for="id_title">Title</label><input type="text" name="title" id="id_title" required maxlength="200" placeholder="Project title"></p>
+      <p><label for="id_description">Description</label><textarea name="description" id="id_description" rows="3" placeholder="Optional"></textarea></p>
+      <p><label for="id_status">Status</label>
+        <select name="status" id="id_status">
+          <option value="idea">Idea</option>
+          <option value="progress">In Progress</option>
+          <option value="done">Done</option>
+        </select>
+      </p>
+      <p><label for="id_start_date">Start date</label><input type="date" name="start_date" id="id_start_date"></p>
+      <p><label for="id_end_date">End date</label><input type="date" name="end_date" id="id_end_date"></p>
+      <p><label for="id_tags">Tags</label><input type="text" name="tags" id="id_tags" placeholder="e.g. Python, Web, AI (comma-separated)"></p>
+      <p><label>Assignees</label><div id="create-members" class="member-checkboxes"></div></p>
+      <p class="error-msg" id="create-error" style="display: none;"></p>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Create</button>
+        <button type="button" class="btn btn-ghost" id="create-modal-cancel">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal-overlay" id="edit-modal" aria-hidden="true">
+  <div class="modal">
+    <div style="padding: 1.25rem 1.25rem 0;">
+      <button type="button" class="modal-close" id="edit-modal-close" aria-label="Close">&times;</button>
+      <h2>Edit Project</h2>
+    </div>
+    <form id="edit-form">
+      <input type="hidden" id="edit-id" name="id">
+      <p><label for="edit_title">Title</label><input type="text" id="edit_title" name="title" required maxlength="200"></p>
+      <p><label for="edit_description">Description</label><textarea id="edit_description" name="description" rows="4"></textarea></p>
+      <p><label for="edit_status">Status</label>
+        <select id="edit_status" name="status">
+          <option value="idea">Idea</option>
+          <option value="progress">In Progress</option>
+          <option value="done">Done</option>
+        </select>
+      </p>
+      <p><label for="edit_start_date">Start date</label><input type="date" id="edit_start_date" name="start_date"></p>
+      <p><label for="edit_end_date">End date</label><input type="date" id="edit_end_date" name="end_date"></p>
+      <p><label for="edit_tags">Tags</label><input type="text" id="edit_tags" name="tags" placeholder="e.g. Python, Web (comma-separated)"></p>
+      <p><label>Assignees</label><div id="edit-members" class="member-checkboxes"></div></p>
+      <div class="form-actions">
+        <button type="button" class="btn btn-primary" id="edit-save-btn">Save</button>
+        <span class="save-status" id="edit-save-status"></span>
+        <button type="button" class="btn btn-ghost" id="edit-modal-cancel">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Project detail drawer -->
+<div class="drawer-overlay" id="drawer-overlay" aria-hidden="true">
+  <div class="drawer-panel" id="drawer-panel" role="dialog" aria-label="Project details">
+
+    <!-- Header: close button + project number + title -->
+    <button type="button" class="modal-close" id="drawer-close" aria-label="Close">&times;</button>
+    <div class="drawer-number" id="drawer-number"></div>
+    <h2 id="drawer-title"></h2>
+
+    <!-- Status badge -->
+    <p style="margin: 0.5rem 0 0;"><span class="badge" id="drawer-badge"></span></p>
+
+    <!-- Meta info (dates etc.) -->
+    <div class="drawer-meta" id="drawer-meta"></div>
+
+    <!-- Description -->
+    <div class="drawer-desc" id="drawer-desc"></div>
+
+    <!-- Assigned members -->
+    <div id="drawer-members" class="drawer-members"></div>
+
+    <!-- Comments section -->
+    <div id="drawer-comments" class="drawer-section">
+      <h3>Comments</h3>
+      <div id="drawer-comments-list"></div>
+      <div style="margin-top: 0.75rem; display: flex; flex-direction: column; gap: 0.4rem;">
+        <textarea
+          id="drawer-comment-text"
+          placeholder="Add a comment..."
+          rows="2"
+          style="width:100%; box-sizing:border-box; padding:0.6rem 0.75rem; font-size:0.875rem; font-family:inherit; background:var(--bg-elevated); border:1px solid var(--border); border-radius:var(--radius-sm,6px); color:var(--text); resize:vertical; min-width:0;"
+        ></textarea>
+        <button type="button" id="drawer-comment-submit" class="btn btn-primary" style="align-self:flex-start;">Comment</button>
+      </div>
+    </div>
+
+    <!-- Activity section -->
+    <div id="drawer-activity" class="drawer-section">
+      <h3>Activity</h3>
+      <div id="drawer-activity-list"></div>
+    </div>
+
+    <!-- Action buttons -->
+    <div class="drawer-actions">
+      <button type="button" class="btn btn-primary" id="drawer-edit">Edit</button>
+      <button type="button" class="btn btn-ghost" id="drawer-delete">Delete</button>
+    </div>
+
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+<script>
+(function() {
+  var API_BASE = '/api/projects/';
+  function getApiListUrl() {
+    var params = new URLSearchParams(window.location.search);
+    var workspace = params.get('workspace');
+    if (workspace && workspace.trim()) return API_BASE + '?workspace=' + encodeURIComponent(workspace.trim());
+    return API_BASE;
+  }
+  var API_LIST = getApiListUrl();
+  var API_CREATE = '/api/projects/create/';
+  var API_UPDATE = '/api/projects/update/';
+  var API_DELETE = '/api/projects/delete/';
+  var API_UPDATE_STATUS = '{% url "update_project_status" %}';
+  var DETAIL_URL = function(id) { return '/projects/' + id + '/'; };
+  function getWorkspaceId() {
+    var params = new URLSearchParams(window.location.search);
+    var w = params.get('workspace');
+    return w ? parseInt(w, 10) : 0;
+  }
+  var CURRENT_WORKSPACE_ID = {{ current_workspace_id|default:0 }};
+  var WORKSPACE_ID = CURRENT_WORKSPACE_ID || getWorkspaceId();
+
+  var allProjects = [];
+  var searchInputValue = '';
+
+  function getCsrfToken() {
+    var m = document.querySelector('meta[name="csrf-token"]');
+    return m ? m.getAttribute('content') : '';
+  }
+  function handleAuthError(r) {
+    if (r.status === 401) {
+      window.location.href = '/accounts/login/?next=' + encodeURIComponent(window.location.pathname);
+      return true;
+    }
+    return false;
+  }
+  function toast(msg, type) {
+    if (window.Project101Toast) window.Project101Toast(msg, type || 'success');
+  }
+  function escapeHtml(s) {
+    if (s == null) return '';
+    var d = document.createElement('div');
+    d.textContent = s;
+    return d.innerHTML;
+  }
+  function projectNumber(id) {
+    return '#' + String(id).padStart(3, '0');
+  }
+  function shortDesc(t) {
+    if (!t) return '—';
+    return t.length > 60 ? t.slice(0, 60) + '…' : t;
+  }
+  function filterProjects(projects, q) {
+    if (!q || !q.trim()) return projects;
+    var lower = q.trim().toLowerCase();
+    return projects.filter(function(p) {
+      return (p.title && p.title.toLowerCase().indexOf(lower) !== -1) ||
+             (p.description && p.description.toLowerCase().indexOf(lower) !== -1);
+    });
+  }
+  function updateColumnCounts() {
+    ['idea', 'progress', 'done'].forEach(function(status) {
+      var col = document.getElementById('column-' + status);
+      var emptyEl = document.getElementById('empty-' + status);
+      var countEl = document.getElementById('count-' + status);
+      if (!col || !countEl) return;
+      var n = col.querySelectorAll('.kanban-card').length;
+      countEl.textContent = '(' + n + ')';
+      if (emptyEl) emptyEl.style.display = n === 0 ? 'block' : 'none';
+    });
+  }
+
+  function tagPillHtml(t) {
+    var name = typeof t === 'string' ? t : (t && t.name) || '';
+    var slug = typeof t === 'object' && t && t.slug ? t.slug : (name || '').toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
+    var color = typeof t === 'object' && t && t.color ? t.color : '#6b7280';
+    var params = new URLSearchParams(window.location.search);
+    params.set('tag', slug);
+    var url = window.location.pathname + '?' + params.toString();
+    var style = color ? 'background:' + escapeHtml(color) + ';color:#fff;' : '';
+    var cls = color && color !== '#6b7280' ? 'tag-pill' : 'tag-pill no-color';
+    return '<a href="' + escapeHtml(url) + '" class="' + cls + '" style="' + style + '" data-tag-slug="' + escapeHtml(slug) + '">' + escapeHtml(name) + '</a>';
+  }
+  function buildCard(p) {
+    var el = document.createElement('div');
+    el.className = 'kanban-card project-card';
+    el.dataset.id = p.id;
+    el.dataset.projectId = p.id;
+    el.dataset.status = p.status;
+    el.innerHTML =
+      '<div class="card-clickable" data-open-drawer>' +
+        '<div class="card-number">' + escapeHtml(projectNumber(p.id)) + '</div>' +
+        '<div class="card-title">' + escapeHtml(p.title) + '</div>' +
+        '<div class="card-workspace" style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.2rem;">Workspace: ' + escapeHtml(p.workspace_display || 'Personal') + '</div>' +
+        '<div class="card-desc">' + escapeHtml(shortDesc(p.description)) + '</div>' +
+        '<div class="card-meta">Start: ' + (p.start_date || '—') + ' · End: ' + (p.end_date || '—') + '</div>' +
+        (p.tags && p.tags.length ? '<div class="card-tags">' + (p.tags.map(function(t){ return tagPillHtml(t); }).join('')) + '</div>' : '') +
+        (p.members && p.members.length ? '<div class="card-members">' + (p.members.slice(0, 5).map(function(m){ return m.avatar_url ? '<img src="' + escapeHtml(m.avatar_url) + '" alt="" class="member-avatar" title="' + escapeHtml(m.username) + '">' : '<span class="member-initial" title="' + escapeHtml(m.username) + '">' + (m.username ? m.username.charAt(0).toUpperCase() : '?') + '</span>'; }).join('')) + (p.members.length > 5 ? '<span class="member-initial">+' + (p.members.length - 5) + '</span>' : '') + '</div>' : '') +
+      '</div>' +
+      '<div class="card-footer">' +
+        '<span class="badge badge-' + p.status + '">' + escapeHtml(p.status_display) + '</span>' +
+        '<select class="status-select" data-status aria-label="Status">' +
+          '<option value="idea"' + (p.status === 'idea' ? ' selected' : '') + '>Idea</option>' +
+          '<option value="progress"' + (p.status === 'progress' ? ' selected' : '') + '>In Progress</option>' +
+          '<option value="done"' + (p.status === 'done' ? ' selected' : '') + '>Done</option>' +
+        '</select>' +
+        '<div>' +
+          '<button type="button" class="btn btn-ghost btn-icon" data-edit>Edit</button>' +
+          '<button type="button" class="btn btn-ghost btn-icon" data-delete>Delete</button>' +
+        '</div>' +
+      '</div>';
+    el.querySelector('[data-open-drawer]').addEventListener('click', function(e) {
+      if (e.target.closest('.tag-pill')) return;
+      e.stopPropagation();
+      openDrawer(p);
+    });
+    el.querySelectorAll('.card-tags .tag-pill').forEach(function(link) {
+      link.addEventListener('click', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var slug = this.getAttribute('data-tag-slug');
+        if (!slug) return;
+        selectedTag = slug;
+        if (tagFilterEl) tagFilterEl.value = slug;
+        var params = new URLSearchParams(window.location.search);
+        params.set('tag', slug);
+        window.history.pushState({}, '', window.location.pathname + '?' + params.toString());
+        fetchProjects();
+      });
+    });
+    el.querySelector('[data-edit]').addEventListener('click', function(e) { e.stopPropagation(); openEditModal(p); });
+    el.querySelector('[data-delete]').addEventListener('click', function(e) {
+      e.stopPropagation();
+      if (!confirm('Delete this project?')) return;
+      fetch(API_DELETE + p.id + '/', {
+        method: 'DELETE',
+        headers: { 'X-CSRFToken': getCsrfToken(), 'Accept': 'application/json' }
+      }).then(function(r) {
+        if (handleAuthError(r)) return;
+        if (r.ok) {
+          el.remove();
+          updateColumnCounts();
+          closeDrawer();
+          toast('Project deleted');
+        }
+      });
+    });
+    el.querySelector('.status-select').addEventListener('change', function(e) {
+      e.stopPropagation();
+      var newStatus = this.value;
+      fetch(API_UPDATE + p.id + '/', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken(), 'Accept': 'application/json' },
+        body: JSON.stringify({ status: newStatus })
+      }).then(function(r) {
+        if (handleAuthError(r)) return r.json();
+        return r.ok ? r.json() : null;
+      }).then(function(data) {
+        if (data) {
+          var col = el.parentElement;
+          el.remove();
+          document.getElementById('column-' + data.status).appendChild(el);
+          el.dataset.status = data.status;
+          el.querySelector('.badge').textContent = data.status_display;
+          el.querySelector('.badge').className = 'badge badge-' + data.status;
+          el.querySelector('.status-select').value = data.status;
+          updateColumnCounts();
+          toast('Status updated');
+        }
+      });
+    });
+    return el;
+  }
+
+  var sortableInstances = [];
+  function renderKanban(projects) {
+    sortableInstances.forEach(function(s) { if (s && s.destroy) s.destroy(); });
+    sortableInstances = [];
+    ['idea', 'progress', 'done'].forEach(function(status) {
+      var col = document.getElementById('column-' + status);
+      if (col) {
+        while (col.firstChild) col.removeChild(col.firstChild);
+      }
+    });
+    projects.forEach(function(p) {
+      var card = buildCard(p);
+      document.getElementById('column-' + p.status).appendChild(card);
+    });
+    updateColumnCounts();
+    document.getElementById('project-loading').style.display = 'none';
+    document.getElementById('kanban-board').style.display = 'grid';
+    initSortable();
+  }
+
+  function initSortable() {
+    if (window.Sortable) {
+      ['idea', 'progress', 'done'].forEach(function(status) {
+        var el = document.getElementById('column-' + status);
+        if (el && !el.sortable) {
+          var s = Sortable.create(el, {
+            group: 'kanban',
+            animation: 250,
+            ghostClass: 'sortable-ghost',
+            dragClass: 'sortable-drag',
+
+            // ── Touch scroll fix ─────────────────────────────────
+            // Only activate drag after 200ms hold on touch devices.
+            // This gives the browser time to detect a vertical swipe
+            // (scroll intent) vs. a real long-press drag intent.
+            delay: 200,
+            delayOnTouchOnly: true,   // delay only on touch, instant on mouse
+            touchStartThreshold: 5,   // px movement before drag is cancelled (allows scroll)
+            fallbackTolerance: 5,     // how many px before drag starts on fallback
+            // ──────────────────────────────────────────────────────
+
+            onStart: function() {
+              document.body.classList.add('kanban-dragging');
+            },
+            onEnd: function(evt) {
+              document.body.classList.remove('kanban-dragging');
+              var card = evt.item;
+              var newStatus = (evt.to.dataset.status || evt.to.closest('.kanban-column').dataset.status);
+              var projectId = card.dataset.id || card.dataset.projectId;
+              if (!projectId || card.dataset.status === newStatus) return;
+              fetch(API_UPDATE_STATUS, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken(), 'Accept': 'application/json' },
+                body: JSON.stringify({ project_id: parseInt(projectId, 10), status: newStatus })
+              }).then(function(r) {
+                if (handleAuthError(r)) return r.json();
+                return r.ok ? r.json() : null;
+              }).then(function(data) {
+                if (data && data.success) {
+                  card.dataset.status = data.status;
+                  var badge = card.querySelector('.badge');
+                  if (badge) {
+                    badge.textContent = data.status_display;
+                    badge.className = 'badge badge-' + data.status;
+                  }
+                  var sel = card.querySelector('.status-select');
+                  if (sel) sel.value = data.status;
+                  updateColumnCounts();
+                  toast('Project moved');
+                } else if (data && data.error) {
+                  toast(data.error, 'error');
+                  fetchProjects();
+                }
+              }).catch(function() {
+                toast('Failed to update status', 'error');
+                fetchProjects();
+              });
+            }
+          });
+          sortableInstances.push(s);
+        }
+      });
+    }
+  }
+
+  var selectedTag = '';
+  try {
+    var sp = new URLSearchParams(window.location.search);
+    var tagParam = sp.get('tag');
+    if (tagParam) selectedTag = tagParam;
+  } catch (e) {}
+  var tagFilterEl = document.getElementById('tag-filter');
+  if (tagFilterEl) {
+    tagFilterEl.value = selectedTag;
+    tagFilterEl.addEventListener('change', function() {
+      selectedTag = this.value;
+      var params = new URLSearchParams(window.location.search);
+      if (selectedTag) params.set('tag', selectedTag); else params.delete('tag');
+      var qs = params.toString();
+      window.history.replaceState({}, '', window.location.pathname + (qs ? '?' + qs : ''));
+      fetchProjects();
+    });
+  }
+
+  function fetchProjects() {
+    document.getElementById('project-loading').style.display = 'block';
+    document.getElementById('kanban-board').style.display = 'none';
+    var url = getApiListUrl();
+    if (selectedTag) url += (url.indexOf('?') !== -1 ? '&' : '?') + 'tag=' + encodeURIComponent(selectedTag);
+    fetch(url, { headers: { 'Accept': 'application/json' } })
+      .then(function(r) {
+        if (handleAuthError(r)) return;
+        return r.json();
+      })
+      .then(function(data) {
+        if (data && data.projects) {
+          allProjects = data.projects;
+          var filtered = filterProjects(allProjects, searchInputValue);
+          renderKanban(filtered);
+        } else {
+          document.getElementById('project-loading').style.display = 'none';
+          document.getElementById('kanban-board').style.display = 'grid';
+        }
+      })
+      .catch(function() { document.getElementById('project-loading').style.display = 'none'; });
+  }
+
+  var searchDebounce;
+  var globalSearch = document.getElementById('global-search');
+  if (globalSearch) {
+    try {
+      var params = new URLSearchParams(window.location.search);
+      var q = (params.get('q') || '').trim();
+      if (q) { globalSearch.value = q; searchInputValue = q; }
+    } catch (e) {}
+    globalSearch.addEventListener('input', function() {
+      searchInputValue = this.value;
+      clearTimeout(searchDebounce);
+      searchDebounce = setTimeout(function() {
+        var filtered = filterProjects(allProjects, searchInputValue);
+        if (allProjects.length) renderKanban(filtered);
+      }, 180);
+    });
+  }
+
+  var teamMembersList = [];
+  function loadTeamMembers(cb) {
+    fetch('/api/team-members/', { headers: { 'Accept': 'application/json' } }).then(function(r) { return r.json(); }).then(function(data) {
+      teamMembersList = data.members || [];
+      if (cb) cb();
+    });
+  }
+  function renderMemberCheckboxes(containerId, selectedIds) {
+    var el = document.getElementById(containerId);
+    if (!el) return;
+    selectedIds = selectedIds || [];
+    el.innerHTML = teamMembersList.map(function(m) {
+      var checked = selectedIds.indexOf(m.id) !== -1 ? ' checked' : '';
+      return '<label style="display: inline-flex; align-items: center; gap: 0.35rem; margin-right: 0.75rem; margin-bottom: 0.35rem; font-size: 0.875rem; cursor: pointer;"><input type="checkbox" name="member_ids" value="' + m.id + '"' + checked + '> ' + escapeHtml(m.username) + '</label>';
+    }).join('') || '<span style="font-size: 0.875rem; color: var(--text-muted);">No team members to assign.</span>';
+  }
+  var createOverlay = document.getElementById('create-modal');
+  function openCreate() {
+    createOverlay.classList.add('open');
+    createOverlay.setAttribute('aria-hidden', 'false');
+    document.getElementById('create-error').style.display = 'none';
+    loadTeamMembers(function() { renderMemberCheckboxes('create-members', []); });
+  }
+  function closeCreate() {
+    createOverlay.classList.remove('open');
+    createOverlay.setAttribute('aria-hidden', 'true');
+    document.getElementById('id_title').value = '';
+    document.getElementById('id_description').value = '';
+    document.getElementById('id_start_date').value = '';
+    document.getElementById('id_end_date').value = '';
+    if (document.getElementById('id_tags')) document.getElementById('id_tags').value = '';
+  }
+  document.getElementById('btn-create-project').addEventListener('click', openCreate);
+  document.getElementById('create-modal-close').addEventListener('click', closeCreate);
+  document.getElementById('create-modal-cancel').addEventListener('click', closeCreate);
+  createOverlay.addEventListener('click', function(e) { if (e.target === createOverlay) closeCreate(); });
+
+  document.getElementById('create-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    var tagsRaw = document.getElementById('id_tags').value.trim();
+    var tags = tagsRaw ? tagsRaw.split(',').map(function(s){ return s.trim(); }).filter(Boolean) : [];
+    var memberIds = [].map.call(document.querySelectorAll('#create-members input[name="member_ids"]:checked'), function(c) { return parseInt(c.value, 10); });
+    var workspaceEl = document.getElementById('create-workspace');
+    var workspace = workspaceEl ? workspaceEl.value : 'personal';
+    var payload = {
+      title: document.getElementById('id_title').value.trim(),
+      description: document.getElementById('id_description').value.trim(),
+      status: document.getElementById('id_status').value,
+      start_date: document.getElementById('id_start_date').value || null,
+      end_date: document.getElementById('id_end_date').value || null,
+      tags: tags,
+      members: memberIds,
+      workspace: workspace
+    };
+    fetch(API_CREATE, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken(), 'Accept': 'application/json' },
+      body: JSON.stringify(payload)
+    }).then(function(r) {
+      if (handleAuthError(r)) return r.json().catch(function() { return {}; });
+      return r.json();
+    }).then(function(data) {
+      if (data && data.id) {
+        closeCreate();
+        toast('Project created');
+        var matchesWorkspace = (data.workspace_id == null && !WORKSPACE_ID) || (Number(data.workspace_id) === Number(WORKSPACE_ID));
+        if (matchesWorkspace) {
+          allProjects.unshift(data);
+          var card = buildCard(data);
+          document.getElementById('column-' + data.status).appendChild(card);
+          updateColumnCounts();
+        } else {
+          toast('Project created in ' + (data.workspace_display || 'another workspace') + '. Switch workspace to see it.');
+          fetchProjects();
+        }
+      } else if (data && data.error) {
+        document.getElementById('create-error').textContent = data.error;
+        document.getElementById('create-error').style.display = 'block';
+      }
+    });
+  });
+
+  var editOverlay = document.getElementById('edit-modal');
+  var editSaveTimeout;
+  function openEditModal(p) {
+    closeDrawer();
+    document.getElementById('edit-id').value = p.id;
+    document.getElementById('edit_title').value = p.title;
+    document.getElementById('edit_description').value = p.description || '';
+    document.getElementById('edit_status').value = p.status;
+    document.getElementById('edit_start_date').value = p.start_date || '';
+    document.getElementById('edit_end_date').value = p.end_date || '';
+    document.getElementById('edit_tags').value = (p.tags && p.tags.length) ? p.tags.map(function(t){ return typeof t === 'object' && t ? t.name : t; }).join(', ') : '';
+    var memberIds = (p.members && p.members.length) ? p.members.map(function(m) { return m.id; }) : [];
+    loadTeamMembers(function() { renderMemberCheckboxes('edit-members', memberIds); });
+    document.getElementById('edit-save-status').textContent = '';
+    editOverlay.classList.add('open');
+    editOverlay.setAttribute('aria-hidden', 'false');
+  }
+  function closeEdit() {
+    editOverlay.classList.remove('open');
+    editOverlay.setAttribute('aria-hidden', 'true');
+  }
+  document.getElementById('edit-modal-close').addEventListener('click', closeEdit);
+  document.getElementById('edit-modal-cancel').addEventListener('click', closeEdit);
+  editOverlay.addEventListener('click', function(e) { if (e.target === editOverlay) closeEdit(); });
+
+  function saveEdit() {
+    var id = document.getElementById('edit-id').value;
+    var statusEl = document.getElementById('edit-save-status');
+    statusEl.textContent = 'Saving...';
+    var tagsRaw = document.getElementById('edit_tags').value.trim();
+    var tags = tagsRaw ? tagsRaw.split(',').map(function(s){ return s.trim(); }).filter(Boolean) : [];
+    var memberIds = [].map.call(document.querySelectorAll('#edit-members input[name="member_ids"]:checked'), function(c) { return parseInt(c.value, 10); });
+    var payload = {
+      title: document.getElementById('edit_title').value.trim(),
+      description: document.getElementById('edit_description').value.trim(),
+      status: document.getElementById('edit_status').value,
+      start_date: document.getElementById('edit_start_date').value || null,
+      end_date: document.getElementById('edit_end_date').value || null,
+      tags: tags,
+      members: memberIds
+    };
+    fetch(API_UPDATE + id + '/', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken(), 'Accept': 'application/json' },
+      body: JSON.stringify(payload)
+    }).then(function(r) {
+      if (handleAuthError(r)) return r.json();
+      return r.ok ? r.json() : null;
+    }).then(function(data) {
+      if (data) {
+        statusEl.textContent = 'Saved ✓';
+        toast('Project updated');
+        setTimeout(function() { statusEl.textContent = ''; }, 2000);
+        var idx = allProjects.findIndex(function(p) { return String(p.id) === String(id); });
+        if (idx !== -1) allProjects[idx] = data;
+        var card = document.querySelector('.kanban-card[data-project-id="' + id + '"]');
+        if (card && card.dataset.status !== data.status) {
+          card.remove();
+          document.getElementById('column-' + data.status).appendChild(card);
+          card.dataset.status = data.status;
+          card.querySelector('.badge').textContent = data.status_display;
+          card.querySelector('.badge').className = 'badge badge-' + data.status;
+          card.querySelector('.status-select').value = data.status;
+          card.querySelector('.card-title').textContent = data.title;
+          card.querySelector('.card-desc').textContent = shortDesc(data.description);
+          card.querySelector('.card-meta').innerHTML = 'Start: ' + (data.start_date || '—') + ' · End: ' + (data.end_date || '—');
+          var wsEl = card.querySelector('.card-workspace');
+          if (wsEl) wsEl.textContent = 'Workspace: ' + (data.workspace_display || 'Personal');
+          var tagsEl = card.querySelector('.card-tags');
+          if (data.tags && data.tags.length) {
+            if (!tagsEl) { tagsEl = document.createElement('div'); tagsEl.className = 'card-tags'; card.querySelector('.card-clickable').appendChild(tagsEl); }
+            tagsEl.innerHTML = data.tags.map(function(t){ return tagPillHtml(t); }).join('');
+          } else if (tagsEl) tagsEl.remove();
+          var membersEl = card.querySelector('.card-members');
+          if (data.members && data.members.length) {
+            if (!membersEl) { membersEl = document.createElement('div'); membersEl.className = 'card-members'; card.querySelector('.card-clickable').appendChild(membersEl); }
+            membersEl.innerHTML = data.members.slice(0, 5).map(function(m){ return m.avatar_url ? '<img src="' + escapeHtml(m.avatar_url) + '" alt="" class="member-avatar" title="' + escapeHtml(m.username) + '">' : '<span class="member-initial" title="' + escapeHtml(m.username) + '">' + (m.username ? m.username.charAt(0).toUpperCase() : '?') + '</span>'; }).join('') + (data.members.length > 5 ? '<span class="member-initial">+' + (data.members.length - 5) + '</span>' : '');
+          } else if (membersEl) membersEl.remove();
+          updateColumnCounts();
+        } else if (card) {
+          card.querySelector('.card-title').textContent = data.title;
+          card.querySelector('.card-desc').textContent = shortDesc(data.description);
+          card.querySelector('.card-meta').innerHTML = 'Start: ' + (data.start_date || '—') + ' · End: ' + (data.end_date || '—');
+          var wsEl = card.querySelector('.card-workspace');
+          if (wsEl) wsEl.textContent = 'Workspace: ' + (data.workspace_display || 'Personal');
+          var tagsEl = card.querySelector('.card-tags');
+          if (data.tags && data.tags.length) {
+            if (!tagsEl) { tagsEl = document.createElement('div'); tagsEl.className = 'card-tags'; card.querySelector('.card-clickable').appendChild(tagsEl); }
+            tagsEl.innerHTML = data.tags.map(function(t){ return tagPillHtml(t); }).join('');
+          } else if (tagsEl) tagsEl.remove();
+          var membersEl = card.querySelector('.card-members');
+          if (data.members && data.members.length) {
+            if (!membersEl) { membersEl = document.createElement('div'); membersEl.className = 'card-members'; card.querySelector('.card-clickable').appendChild(membersEl); }
+            membersEl.innerHTML = data.members.slice(0, 5).map(function(m){ return m.avatar_url ? '<img src="' + escapeHtml(m.avatar_url) + '" alt="" class="member-avatar" title="' + escapeHtml(m.username) + '">' : '<span class="member-initial" title="' + escapeHtml(m.username) + '">' + (m.username ? m.username.charAt(0).toUpperCase() : '?') + '</span>'; }).join('') + (data.members.length > 5 ? '<span class="member-initial">+' + (data.members.length - 5) + '</span>' : '');
+          } else if (membersEl) membersEl.remove();
+        }
+      }
+    });
+  }
+  document.getElementById('edit-save-btn').addEventListener('click', saveEdit);
+  ['edit_title', 'edit_description', 'edit_status', 'edit_start_date', 'edit_end_date', 'edit_tags'].forEach(function(id) {
+    var el = document.getElementById(id);
+    if (el) {
+      el.addEventListener('input', function() {
+        clearTimeout(editSaveTimeout);
+        editSaveTimeout = setTimeout(saveEdit, 800);
+      });
+      el.addEventListener('change', function() {
+        clearTimeout(editSaveTimeout);
+        editSaveTimeout = setTimeout(saveEdit, 300);
+      });
+    }
+  });
+
+  var drawerOverlay = document.getElementById('drawer-overlay');
+  var drawerProject = null;
+  function renderMemberAvatars(members, containerId) {
+    var el = document.getElementById(containerId);
+    if (!el) return;
+    if (!members || !members.length) { el.innerHTML = 'None'; el.style.display = 'block'; return; }
+    el.innerHTML = members.map(function(m) {
+      if (m.avatar_url) return '<img src="' + escapeHtml(m.avatar_url) + '" alt="" class="member-avatar" title="' + escapeHtml(m.username) + '">';
+      return '<span class="member-initial" title="' + escapeHtml(m.username) + '">' + (m.username ? m.username.charAt(0).toUpperCase() : '?') + '</span>';
+    }).join(' ');
+    el.style.display = 'flex';
+    el.style.gap = '0.35rem';
+    el.style.flexWrap = 'wrap';
+  }
+  function openDrawer(p) {
+    drawerProject = p;
+    document.getElementById('drawer-number').textContent = projectNumber(p.id);
+    document.getElementById('drawer-title').textContent = p.title;
+    document.getElementById('drawer-desc').textContent = p.description || 'No description.';
+    document.getElementById('drawer-meta').textContent = 'Start: ' + (p.start_date || '—') + ' · End: ' + (p.end_date || '—');
+    var badge = document.getElementById('drawer-badge');
+    badge.textContent = p.status_display;
+    badge.className = 'badge badge-' + p.status;
+    renderMemberAvatars(p.members, 'drawer-members');
+    if (p.members && p.members.length) document.getElementById('drawer-members').style.display = 'flex';
+    document.getElementById('drawer-comments-list').innerHTML = 'Loading…';
+    document.getElementById('drawer-activity-list').innerHTML = 'Loading…';
+    document.getElementById('drawer-comment-text').value = '';
+    drawerOverlay.classList.add('open');
+    drawerOverlay.setAttribute('aria-hidden', 'false');
+    fetch('/api/projects/' + p.id + '/comments/', { headers: { 'Accept': 'application/json' } }).then(function(r) { return r.json(); }).then(function(data) {
+      var list = document.getElementById('drawer-comments-list');
+      if (data.comments && data.comments.length) {
+        list.innerHTML = data.comments.map(function(c) {
+          var name = (c.user && c.user.username) || 'Unknown';
+          var initial = name.charAt(0).toUpperCase();
+          return '<div class="drawer-comment" style="margin-bottom: 0.5rem; padding: 0.5rem; background: var(--bg-elevated); border-radius: var(--radius-sm);"><div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.2rem;">' + escapeHtml(name) + ' · ' + (c.created_at ? new Date(c.created_at).toLocaleString() : '') + '</div><div style="font-size: 0.875rem;">' + escapeHtml(c.text) + '</div></div>';
+        }).join('');
+      } else list.innerHTML = '<p style="font-size: 0.875rem; color: var(--text-muted);">No comments yet.</p>';
+    });
+    fetch('/api/projects/' + p.id + '/activity/', { headers: { 'Accept': 'application/json' } }).then(function(r) { return r.json(); }).then(function(data) {
+      var list = document.getElementById('drawer-activity-list');
+      if (data.activities && data.activities.length) {
+        list.innerHTML = '<ul style="list-style: none; padding: 0; margin: 0; font-size: 0.8125rem; color: var(--text-muted);">' + data.activities.map(function(a) {
+          return '<li style="padding: 0.25rem 0; border-bottom: 1px solid var(--border);">' + escapeHtml(a.message) + ' <span style="opacity: 0.8;">' + (a.created_at ? new Date(a.created_at).toLocaleString() : '') + '</span></li>';
+        }).join('') + '</ul>';
+      } else list.innerHTML = '<p style="font-size: 0.875rem; color: var(--text-muted);">No activity yet.</p>';
+    });
+  }
+  document.getElementById('drawer-comment-submit').addEventListener('click', function() {
+    if (!drawerProject) return;
+    var text = document.getElementById('drawer-comment-text').value.trim();
+    if (!text) return;
+    fetch('/api/projects/' + drawerProject.id + '/comments/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken(), 'Accept': 'application/json' },
+      body: JSON.stringify({ text: text })
+    }).then(function(r) {
+      if (handleAuthError(r)) return r.json();
+      return r.json();
+    }).then(function(data) {
+      if (data && data.id) {
+        document.getElementById('drawer-comment-text').value = '';
+        var list = document.getElementById('drawer-comments-list');
+        var name = (data.user && data.user.username) || 'You';
+        var html = '<div class="drawer-comment" style="margin-bottom: 0.5rem; padding: 0.5rem; background: var(--bg-elevated); border-radius: var(--radius-sm);"><div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.2rem;">' + escapeHtml(name) + ' · ' + (data.created_at ? new Date(data.created_at).toLocaleString() : '') + '</div><div style="font-size: 0.875rem;">' + escapeHtml(data.text) + '</div></div>';
+        if (list.innerHTML.indexOf('No comments') !== -1) list.innerHTML = html;
+        else list.innerHTML = list.innerHTML + html;
+        toast('Comment added');
+      }
+    });
+  });
+  function closeDrawer() {
+    drawerOverlay.classList.remove('open');
+    drawerOverlay.setAttribute('aria-hidden', 'true');
+    drawerProject = null;
+  }
+  document.getElementById('drawer-close').addEventListener('click', closeDrawer);
+  document.getElementById('drawer-overlay').addEventListener('click', function(e) {
+    if (e.target === drawerOverlay) closeDrawer();
+  });
+  document.getElementById('drawer-edit').addEventListener('click', function() {
+    if (drawerProject) { openEditModal(drawerProject); closeDrawer(); }
+  });
+  document.getElementById('drawer-delete').addEventListener('click', function() {
+    if (!drawerProject) return;
+    if (!confirm('Delete this project?')) return;
+    fetch(API_DELETE + drawerProject.id + '/', {
+      method: 'DELETE',
+      headers: { 'X-CSRFToken': getCsrfToken(), 'Accept': 'application/json' }
+    }).then(function(r) {
+      if (handleAuthError(r)) return;
+      if (r.ok) {
+        var card = document.querySelector('.kanban-card[data-project-id="' + drawerProject.id + '"]');
+        if (card) card.remove();
+        updateColumnCounts();
+        closeDrawer();
+        allProjects = allProjects.filter(function(p) { return p.id !== drawerProject.id; });
+        toast('Project deleted');
+      }
+    });
+  });
+
+  function closeModalsAndDrawer() {
+    if (createOverlay.classList.contains('open')) closeCreate();
+    else if (editOverlay.classList.contains('open')) closeEdit();
+    else if (drawerOverlay.classList.contains('open')) closeDrawer();
+  }
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') { closeModalsAndDrawer(); return; }
+    if (e.key === 'n' || e.key === 'N') {
+      var target = e.target;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
+      e.preventDefault();
+      openCreate();
+    }
+  });
+
+  if (window.location.hash === '#create') openCreate();
+  fetchProjects();
+
+  function applyProjectUpdate(msg) {
+    var data = msg.data || {};
+    var action = data.action;
+    var projectId = data.project_id;
+    if (!action || projectId == null) return;
+    if (action === 'created' && data.project) {
+      var p = data.project;
+      if (allProjects.some(function(x) { return Number(x.id) === Number(p.id); })) return;
+      allProjects.unshift(p);
+      var card = buildCard(p);
+      var col = document.getElementById('column-' + (p.status || 'idea'));
+      if (col) col.appendChild(card);
+      updateColumnCounts();
+      toast('New project: ' + (p.title || ''));
+    } else if (action === 'updated') {
+      var card = document.querySelector('.kanban-card[data-id="' + projectId + '"], .kanban-card[data-project-id="' + projectId + '"]');
+      var newStatus = data.status;
+      if (card && newStatus) {
+        if (card.dataset.status !== newStatus) {
+          card.dataset.status = newStatus;
+          var targetCol = document.getElementById('column-' + newStatus);
+          if (targetCol) targetCol.appendChild(card);
+          var badge = card.querySelector('.badge');
+          if (badge) {
+            badge.textContent = data.status_display || newStatus;
+            badge.className = 'badge badge-' + newStatus;
+          }
+          var sel = card.querySelector('.status-select');
+          if (sel) sel.value = newStatus;
+        }
+        if (data.project) {
+          var idx = allProjects.findIndex(function(x) { return Number(x.id) === Number(projectId); });
+          if (idx !== -1) allProjects[idx] = data.project;
+        } else {
+          var idx = allProjects.findIndex(function(x) { return Number(x.id) === Number(projectId); });
+          if (idx !== -1 && data.status) allProjects[idx].status = data.status;
+          if (idx !== -1 && data.status_display) allProjects[idx].status_display = data.status_display;
+        }
+        updateColumnCounts();
+      } else {
+        fetchProjects();
+      }
+    } else if (action === 'deleted') {
+      var card = document.querySelector('.kanban-card[data-id="' + projectId + '"], .kanban-card[data-project-id="' + projectId + '"]');
+      if (card) {
+        card.remove();
+        allProjects = allProjects.filter(function(x) { return Number(x.id) !== Number(projectId); });
+        updateColumnCounts();
+      } else {
+        fetchProjects();
+      }
+    }
+  }
+
+  (function connectWebSocket() {
+    if (!WORKSPACE_ID) return;
+    var wsScheme = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    var wsPath = '/ws/projects/?workspace=' + WORKSPACE_ID;
+    var wsUrl = wsScheme + '//' + window.location.host + wsPath;
+    try {
+      var ws = new WebSocket(wsUrl);
+      ws.onmessage = function(e) {
+        try {
+          var msg = JSON.parse(e.data);
+          if (!msg) return;
+          if (msg.type === 'project_update' && msg.data) {
+            applyProjectUpdate(msg);
+          } else if (msg.type === 'project_refresh') {
+            fetchProjects();
+          }
+        } catch (err) {}
+      };
+      ws.onclose = function() { setTimeout(connectWebSocket, 3000); };
+    } catch (err) {}
+  })();
+})();
+</script>
+{% endblock %}

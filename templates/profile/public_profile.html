@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ profile_user.username }} — Project101{% endblock %}
+
+{% block extra_css %}
+.profile-page { max-width: 720px; margin: 0 auto; padding: 2rem 0; }
+.profile-page h1 { font-size: 1.75rem; font-weight: 700; color: var(--text); margin: 0 0 0.5rem; }
+.profile-page .username { color: var(--text-muted); font-size: 1rem; margin-bottom: 1.5rem; }
+.profile-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.5rem 1.75rem;
+  margin-bottom: 1.5rem;
+  box-shadow: var(--shadow);
+}
+.profile-card h2 { font-size: 0.9375rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin: 0 0 1rem; }
+.profile-stats { display: flex; flex-wrap: wrap; gap: 1.5rem; margin-bottom: 1rem; }
+.profile-stats .stat { }
+.profile-stats .stat .value { font-size: 1.5rem; font-weight: 700; color: var(--text); }
+.profile-stats .stat .label { font-size: 0.8125rem; color: var(--text-muted); }
+.profile-activity { list-style: none; padding: 0; margin: 0; }
+.profile-activity li { padding: 0.5rem 0; border-bottom: 1px solid var(--border); font-size: 0.875rem; color: var(--text-muted); }
+.profile-activity li:last-child { border-bottom: none; }
+.profile-activity .time { font-size: 0.75rem; opacity: 0.85; }
+.progress-bar-track { height: 8px; background: var(--bg-elevated); border-radius: 999px; overflow: hidden; margin-top: 0.5rem; }
+.progress-bar-fill { height: 100%; background: linear-gradient(90deg, var(--badge-done) 0%, #16a34a 100%); border-radius: 999px; }
+{% endblock %}
+
+{% block content %}
+<div class="profile-page">
+  {% if profile and profile.avatar %}
+  <div style="margin-bottom: 1rem;"><img src="{{ profile.avatar.url }}" alt="" style="width: 80px; height: 80px; border-radius: 50%; object-fit: cover; border: 2px solid var(--border);"></div>
+  {% endif %}
+  <h1>{{ profile_user.get_full_name|default:profile_user.username }}</h1>
+  <p class="username">@{{ profile_user.username }}</p>
+  {% if profile and profile.bio %}<p class="profile-bio" style="color: var(--text-muted); font-size: 0.9375rem; margin-bottom: 1rem;">{{ profile.bio }}</p>{% endif %}
+
+  <div class="profile-card">
+    <h2>101 challenge progress</h2>
+    <div class="profile-stats">
+      <div class="stat">
+        <span class="value">{{ completed_count }}</span>
+        <span class="label">/ {{ challenge_total }} completed</span>
+      </div>
+      <div class="stat">
+        <span class="value">{{ total_projects }}</span>
+        <span class="label">total projects</span>
+      </div>
+    </div>
+    <div class="progress-bar-track">
+      <div class="progress-bar-fill" style="width: {% widthratio completed_count challenge_total 100 %}%;"></div>
+    </div>
+  </div>
+
+  <div class="profile-card">
+    <h2>Recent activity</h2>
+    <ul class="profile-activity">
+      {% for a in recent_activities %}
+      <li>{{ a.message }} <span class="time">{{ a.created_at|timesince }} ago</span></li>
+      {% empty %}
+      <li class="text-muted">No activity yet.</li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+{% endblock %}

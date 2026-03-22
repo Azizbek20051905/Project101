@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+
+{% block title %}Complete your account — Project101{% endblock %}
+
+{% block content %}
+<style>
+.social-signup-wrap {
+    min-height: calc(100vh - 120px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+}
+.social-signup-card {
+    width: 100%;
+    max-width: 420px;
+    background: rgba(17, 24, 39, 0.85);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 14px;
+    box-shadow: 0 24px 48px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.04);
+    padding: 2.5rem;
+}
+.social-signup-card h1 {
+    margin: 0 0 0.5rem;
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: #e5e7eb;
+}
+.social-signup-card .desc {
+    color: #9ca3af;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    margin-bottom: 1.5rem;
+}
+.social-signup-card .form-group {
+    margin-bottom: 1.25rem;
+}
+.social-signup-card .form-group label {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: #9ca3af;
+    margin-bottom: 0.35rem;
+}
+.social-signup-card .form-group input {
+    width: 100%;
+    padding: 0.65rem 0.85rem;
+    font-size: 1rem;
+    font-family: inherit;
+    background: rgba(31, 41, 55, 0.6);
+    border: 1px solid #1f2937;
+    border-radius: 8px;
+    color: #e5e7eb;
+    transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    box-sizing: border-box;
+}
+.social-signup-card .form-group input:focus {
+    outline: none;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25);
+}
+.social-signup-card .form-group input.error,
+.social-signup-card .form-group.has-error input,
+.social-signup-card .form-group.has-error textarea {
+    border-color: #f87171;
+    box-shadow: 0 0 0 2px rgba(248, 113, 113, 0.2);
+}
+.social-signup-card .form-group input[readonly] {
+    cursor: default;
+    opacity: 0.9;
+}
+.social-signup-card .form-group input[type="password"],
+.social-signup-card .form-group textarea {
+    width: 100%;
+    padding: 0.65rem 0.85rem;
+    font-size: 1rem;
+    font-family: inherit;
+    background: rgba(31, 41, 55, 0.6);
+    border: 1px solid #1f2937;
+    border-radius: 8px;
+    color: #e5e7eb;
+    box-sizing: border-box;
+}
+.social-signup-card .form-group textarea { min-height: 80px; resize: vertical; }
+.social-signup-card .form-error {
+    font-size: 0.8125rem;
+    color: #f87171;
+    margin-top: 0.35rem;
+}
+.social-signup-card .form-non-field-errors {
+    background: rgba(248, 113, 113, 0.1);
+    border: 1px solid rgba(248, 113, 113, 0.3);
+    color: #fca5a5;
+    padding: 0.65rem 0.85rem;
+    border-radius: 8px;
+    font-size: 0.875rem;
+    margin-bottom: 1rem;
+}
+.social-signup-card .btn-submit {
+    width: 100%;
+    padding: 0.75rem 1.25rem;
+    font-size: 1rem;
+    font-weight: 600;
+    font-family: inherit;
+    text-align: center;
+    color: #fff;
+    background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    margin-top: 0.5rem;
+    transition: transform 0.2s ease, box-shadow 0.25s ease;
+}
+.social-signup-card .btn-submit:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 10px 28px rgba(59, 130, 246, 0.45);
+}
+@media (max-width: 480px) {
+    .social-signup-wrap { padding: 1rem; }
+    .social-signup-card { padding: 1.75rem; }
+}
+</style>
+<div class="social-signup-wrap">
+    <div class="social-signup-card">
+        <h1>Complete your account</h1>
+        <p class="desc">You are signing in with your {{ account.get_provider.name }} account. Please choose a username to finish creating your account.</p>
+
+        {% if form.non_field_errors %}
+        <div class="form-non-field-errors">{{ form.non_field_errors.0 }}</div>
+        {% endif %}
+
+        <form method="post" action="{% url 'socialaccount_signup' %}">
+            {% csrf_token %}
+            {% if redirect_field_value %}
+            <input type="hidden" name="{{ redirect_field_name }}" value="{{ redirect_field_value }}">
+            {% endif %}
+
+            {% if form.email %}
+            <div class="form-group">
+                <label for="id_email">Email</label>
+                <input type="email" name="email" value="{{ form.email.value|default:'' }}" id="id_email" readonly class="{% if form.email.errors %}error{% endif %}">
+                {% if form.email.errors %}<p class="form-error">{{ form.email.errors.0 }}</p>{% endif %}
+            </div>
+            {% endif %}
+
+            {% if form.username %}
+            <div class="form-group">
+                <label for="id_username">Username</label>
+                <input type="text" name="username" value="{{ form.username.value|default:'' }}" id="id_username" maxlength="{{ form.username.field.max_length|default:150 }}" autocomplete="username" placeholder="Username" class="{% if form.username.errors %}error{% endif %}">
+                {% if form.username.errors %}<p class="form-error">{{ form.username.errors.0 }}</p>{% endif %}
+            </div>
+            {% endif %}
+
+            {% for field in form.visible_fields %}
+            {% if field.name != 'email' and field.name != 'username' %}
+            <div class="form-group{% if field.errors %} has-error{% endif %}">
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.errors %}<p class="form-error">{{ field.errors.0 }}</p>{% endif %}
+            </div>
+            {% endif %}
+            {% endfor %}
+
+            {% for field in form.hidden_fields %}
+            {{ field }}
+            {% endfor %}
+
+            <button type="submit" class="btn-submit">Create account</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

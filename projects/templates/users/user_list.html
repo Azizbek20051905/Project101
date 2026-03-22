@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+
+{% block title %}Registered Users - Project101{% endblock %}
+
+{% block extra_css %}
+.user-table { width: 100%; border-collapse: collapse; }
+.user-table th, .user-table td {
+  padding: 0.75rem 1rem;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+.user-table th { color: var(--text-muted); font-weight: 500; font-size: 0.875rem; }
+.user-table tr:hover td { background: var(--bg-elevated); }
+{% endblock %}
+
+{% block content %}
+<h1>Registered Users</h1>
+<p style="margin-bottom: 1rem;"><button type="button" class="btn btn-ghost" onclick="window.location.href='{% url 'project_list' %}'">← Back to projects</button></p>
+
+{% if user_list %}
+<div class="card" style="overflow-x: auto;">
+  <table class="user-table">
+    <thead>
+      <tr>
+        <th>Username</th>
+        <th>Email</th>
+        <th>Date joined</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for u in user_list %}
+      <tr>
+        <td>{{ u.username }}</td>
+        <td>{{ u.email|default:"—" }}</td>
+        <td>{{ u.date_joined|date:"M d, Y" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="card empty-state" style="padding: 2rem; text-align: center; color: var(--text-muted);">
+  <p>No users yet.</p>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+
+{% block title %}Teams — Project101{% endblock %}
+
+{% block extra_css %}
+.teams-page { max-width: 800px; margin: 0 auto; padding: 2rem 0; }
+.teams-page h1 { font-size: 1.5rem; font-weight: 700; margin: 0 0 1.5rem; color: var(--text); }
+.team-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.25rem 1.5rem;
+  margin-bottom: 1rem;
+  box-shadow: var(--shadow);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+.team-card:hover { border-color: rgba(59, 130, 246, 0.3); }
+.team-card h2 { margin: 0; font-size: 1.125rem; font-weight: 600; color: var(--text); }
+.team-card .meta { font-size: 0.8125rem; color: var(--text-muted); margin-top: 0.25rem; }
+.team-card .btn { padding: 0.5rem 1rem; font-size: 0.875rem; border-radius: var(--radius-sm); text-decoration: none; font-weight: 500; }
+.team-card .btn-primary { background: var(--accent); color: #fff; border: none; cursor: pointer; }
+.team-card .btn-primary:hover { background: var(--accent-hover); }
+.team-card .btn-ghost { background: var(--bg-elevated); color: var(--text); }
+.team-card .btn-ghost:hover { background: var(--border); }
+.empty-state { text-align: center; padding: 3rem 2rem; color: var(--text-muted); }
+.empty-state p { margin-bottom: 1rem; }
+{% endblock %}
+
+{% block content %}
+<div class="teams-page">
+  <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem;">
+    <h1>Workspaces</h1>
+    <a href="{% url 'team_create' %}" class="btn btn-primary">Create workspace</a>
+  </div>
+  {% for workspace in workspaces %}
+  <div class="team-card">
+    <div>
+      <h2>{{ workspace.name }}{% if workspace.is_personal %} <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 400;">(Personal)</span>{% endif %}</h2>
+      <p class="meta">{{ workspace.member_count }} member{{ workspace.member_count|pluralize }} · {{ workspace.project_count }} project{{ workspace.project_count|pluralize }}</p>
+    </div>
+    <div style="display: flex; gap: 0.5rem;">
+      <a href="{% url 'team_detail' workspace.pk %}" class="btn btn-primary">Open</a>
+    </div>
+  </div>
+  {% empty %}
+  <div class="empty-state">
+    <p>You have no workspaces yet.</p>
+    <a href="{% url 'team_create' %}" class="btn btn-primary">Create a workspace</a>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

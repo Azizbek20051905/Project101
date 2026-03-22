@@ -1,0 +1,13 @@
+User-agent: *
+Allow: /
+Allow: /demo/
+Allow: /u/
+Disallow: /dashboard/
+Disallow: /projects/
+Disallow: /accounts/
+Disallow: /admin/
+Disallow: /api/
+Disallow: /settings/
+Disallow: /teams/
+
+Sitemap: https://project101.app/sitemap.xml

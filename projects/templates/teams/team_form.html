@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+
+{% block title %}Create Team — Project101{% endblock %}
+
+{% block extra_css %}
+.form-page { max-width: 440px; margin: 0 auto; padding: 2rem 0; }
+.form-page h1 { font-size: 1.5rem; font-weight: 700; margin: 0 0 1.5rem; color: var(--text); }
+.form-page .form-group { margin-bottom: 1rem; }
+.form-page label { display: block; font-size: 0.875rem; font-weight: 500; color: var(--text-muted); margin-bottom: 0.35rem; }
+.form-page .form-input { width: 100%; padding: 0.5rem 0.75rem; font-size: 0.9375rem; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text); }
+.form-page .form-error { font-size: 0.8125rem; color: #f87171; margin-top: 0.25rem; }
+.form-page .btn-primary { padding: 0.6rem 1.25rem; font-size: 0.9375rem; font-weight: 600; background: var(--accent); color: #fff; border: none; border-radius: var(--radius-sm); cursor: pointer; }
+.form-page .btn-primary:hover { background: var(--accent-hover); }
+.form-page a.back { font-size: 0.9375rem; color: var(--text-muted); text-decoration: none; margin-top: 1rem; display: inline-block; }
+.form-page a.back:hover { color: var(--accent); }
+{% endblock %}
+
+{% block content %}
+<div class="form-page">
+  <h1>Create Team</h1>
+  <form method="post" action="">
+    {% csrf_token %}
+    <div class="form-group">
+      <label for="id_name">Team name</label>
+      <input type="text" name="name" id="id_name" class="form-input" maxlength="200" required placeholder="e.g. Startup Builders" value="{{ form.name.value|default:'' }}">
+      {% if form.name.errors %}<p class="form-error">{{ form.name.errors.0 }}</p>{% endif %}
+    </div>
+    <button type="submit" class="btn-primary">Create Team</button>
+  </form>
+  <a href="{% url 'team_list' %}" class="back">← Back to teams</a>
+</div>
+{% endblock %}

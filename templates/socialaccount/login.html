@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}Continue with {{ provider.name }} — Project101{% endblock %}
+
+{% block content %}
+<style>
+.auth-oauth-wrap {
+    min-height: calc(100vh - 120px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+}
+.auth-oauth-card {
+    width: 100%;
+    max-width: 420px;
+    background: rgba(17, 24, 39, 0.85);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 14px;
+    box-shadow: 0 24px 48px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.04);
+    padding: 2.5rem;
+}
+.auth-oauth-card h1 {
+    margin: 0 0 0.5rem;
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: #e5e7eb;
+}
+.auth-oauth-card .desc {
+    color: #9ca3af;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    margin-bottom: 1.75rem;
+}
+.auth-oauth-card .btn-continue {
+    display: inline-block;
+    width: 100%;
+    padding: 0.75rem 1.25rem;
+    font-size: 1rem;
+    font-weight: 600;
+    font-family: inherit;
+    text-align: center;
+    color: #fff;
+    background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.25s ease;
+}
+.auth-oauth-card .btn-continue:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 10px 28px rgba(59, 130, 246, 0.45);
+}
+</style>
+<div class="auth-oauth-wrap">
+    <div class="auth-oauth-card">
+        {% if process == "connect" %}
+        <h1>Connect {{ provider.name }}</h1>
+        <p class="desc">You are about to connect a new third-party account from {{ provider.name }}.</p>
+        {% else %}
+        <h1>Continue with {{ provider.name }}</h1>
+        <p class="desc">You are about to sign in using your {{ provider.name }} account.</p>
+        {% endif %}
+        <form method="post">
+            {% csrf_token %}
+            <button type="submit" class="btn-continue">Continue</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

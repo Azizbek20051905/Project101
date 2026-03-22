@@ -1,0 +1,129 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ team.name }} — Project101{% endblock %}
+
+{% block extra_css %}
+.team-detail { max-width: 1000px; margin: 0 auto; padding: 2rem 0; }
+.team-detail h1 { font-size: 1.5rem; font-weight: 700; margin: 0 0 0.5rem; color: var(--text); }
+.team-detail .breadcrumb { font-size: 0.875rem; color: var(--text-muted); margin-bottom: 1.5rem; }
+.team-detail .breadcrumb a { color: var(--accent); text-decoration: none; }
+.team-detail .breadcrumb a:hover { text-decoration: underline; }
+.card-section {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.25rem 1.5rem;
+  margin-bottom: 1.5rem;
+  box-shadow: var(--shadow);
+}
+.card-section h2 { font-size: 0.9375rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin: 0 0 1rem; }
+.members-list { list-style: none; padding: 0; margin: 0; }
+.members-list li { display: flex; align-items: center; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid var(--border); font-size: 0.9375rem; }
+.members-list li:last-child { border-bottom: none; }
+.members-list .role-badge { font-size: 0.75rem; padding: 0.2rem 0.5rem; border-radius: 999px; background: var(--bg-elevated); color: var(--text-muted); }
+.members-list .role-badge.owner { background: rgba(59, 130, 246, 0.2); color: var(--accent); }
+.members-list .role-badge.admin { background: rgba(245, 158, 11, 0.2); color: #f59e0b; }
+.members-list form { display: inline; }
+.members-list .btn-sm { padding: 0.25rem 0.5rem; font-size: 0.75rem; border-radius: var(--radius-sm); cursor: pointer; border: none; background: var(--bg-elevated); color: var(--text-muted); }
+.members-list .btn-sm:hover { color: var(--text); }
+.members-list .btn-danger { background: rgba(248, 113, 113, 0.2); color: #f87171; }
+.invites-list { list-style: none; padding: 0; margin: 0; font-size: 0.875rem; color: var(--text-muted); }
+.invites-list li { padding: 0.35rem 0; }
+.invite-form { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.75rem; }
+.invite-form input { flex: 1; min-width: 200px; padding: 0.5rem 0.75rem; font-size: 0.9375rem; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text); }
+.invite-form button { padding: 0.5rem 1rem; font-size: 0.875rem; background: var(--accent); color: #fff; border: none; border-radius: var(--radius-sm); cursor: pointer; }
+.projects-list { list-style: none; padding: 0; margin: 0; }
+.projects-list li { padding: 0.5rem 0; border-bottom: 1px solid var(--border); font-size: 0.9375rem; display: flex; align-items: center; justify-content: space-between; }
+.projects-list li:last-child { border-bottom: none; }
+.projects-list .badge { font-size: 0.7rem; padding: 0.2rem 0.4rem; border-radius: 999px; }
+.badge-idea { background: rgba(59,130,246,.25); color: #93c5fd; }
+.badge-progress { background: rgba(245,158,11,.25); color: #fcd34d; }
+.badge-done { background: rgba(34,197,94,.25); color: #86efac; }
+.btn-link { background: none; color: var(--accent); padding: 0; border: none; cursor: pointer; font-size: 0.9375rem; text-decoration: none; }
+.btn-link:hover { text-decoration: underline; }
+.messages { list-style: none; padding: 0; margin: 0 0 1rem; }
+.messages li { padding: 0.5rem 0.75rem; border-radius: var(--radius-sm); margin-bottom: 0.35rem; font-size: 0.875rem; }
+.messages .success { background: rgba(34, 197, 94, 0.12); color: #22c55e; }
+.messages .error { background: rgba(248, 113, 113, 0.12); color: #f87171; }
+.messages .warning { background: rgba(245, 158, 11, 0.12); color: #f59e0b; }
+{% endblock %}
+
+{% block content %}
+<div class="team-detail">
+  <p class="breadcrumb"><a href="{% url 'team_list' %}">Teams</a> → {{ team.name }}</p>
+  <h1>{{ team.name }}</h1>
+  <p style="color: var(--text-muted); font-size: 0.9375rem; margin-bottom: 1.5rem;">You are {{ membership.get_role_display }}.</p>
+
+  {% if messages %}
+  <ul class="messages">
+    {% for message in messages %}
+    <li class="{{ message.tags }}">{{ message }}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+
+  <div class="card-section">
+    <h2>Members</h2>
+    <ul class="members-list">
+      {% for m in members %}
+      <li>
+        <span>{{ m.user.username }}{% if m.user.get_full_name %} ({{ m.user.get_full_name }}){% endif %}</span>
+        <span>
+          <span class="role-badge {{ m.role }}">{{ m.get_role_display }}</span>
+          {% if can_manage and m.role != 'owner' %}
+            {% if m.user_id != user.id %}
+            <form method="post" action="{% url 'team_change_role' team.pk m.user_id %}" style="display: inline; margin-left: 0.35rem;">
+              {% csrf_token %}
+              <select name="role" onchange="this.form.submit()" style="font-size: 0.75rem; padding: 0.15rem; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 4px; color: var(--text);">
+                <option value="member" {% if m.role == 'member' %}selected{% endif %}>Member</option>
+                <option value="admin" {% if m.role == 'admin' %}selected{% endif %}>Admin</option>
+              </select>
+            </form>
+            <form method="post" action="{% url 'team_remove_member' team.pk m.user_id %}" style="display: inline; margin-left: 0.25rem;" onsubmit="return confirm('Remove this member?');">
+              {% csrf_token %}
+              <button type="submit" class="btn-sm btn-danger">Remove</button>
+            </form>
+            {% endif %}
+          {% endif %}
+        </span>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  {% if can_invite %}
+  <div class="card-section">
+    <h2>Invite by email</h2>
+    <form method="post" action="{% url 'team_invite' team.pk %}" class="invite-form">
+      {% csrf_token %}
+      <input type="email" name="email" placeholder="email@example.com" required>
+      <button type="submit">Send invite</button>
+    </form>
+    {% if pending_invites %}
+    <p style="font-size: 0.8125rem; color: var(--text-muted); margin-top: 0.75rem;">Pending:</p>
+    <ul class="invites-list">
+      {% for inv in pending_invites %}
+      <li>{{ inv.email }} — share: <a href="{{ request.scheme }}://{{ request.get_host }}{% url 'invite_accept' inv.token %}" style="color: var(--accent); word-break: break-all;">{{ request.scheme }}://{{ request.get_host }}{% url 'invite_accept' inv.token %}</a></li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <div class="card-section">
+    <h2>Team projects</h2>
+    <p style="font-size: 0.875rem; color: var(--text-muted); margin-bottom: 0.75rem;">{{ projects|length }} project{{ projects|length|pluralize }}. Open the board to add or move cards.</p>
+    <a href="{% url 'project_list' %}?workspace={{ team.pk }}" class="btn-link">Open project board →</a>
+    {% if projects %}
+    <ul class="projects-list" style="margin-top: 1rem;">
+      {% for p in projects %}
+      <li>
+        <a href="{% url 'project_detail' p.pk %}" style="color: var(--text); text-decoration: none;">{{ p.title }}</a>
+        <span class="badge badge-{{ p.status }}">{{ p.get_status_display }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

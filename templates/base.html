@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    {% block meta %}
+    <meta name="description" content="Project101 — Gamified productivity platform for developers. Build 101 projects in 101 weeks.">
+    <meta name="keywords" content="Project101, developer productivity, 101 projects challenge">
+    {% endblock %}
+    <title>{% block title %}Project101{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css">
+    <style>
+        :root {
+            --bg: #0b1220;
+            --bg-card: #111827;
+            --bg-elevated: #1f2937;
+            --border: #1f2937;
+            --text: #e5e7eb;
+            --text-muted: #9ca3af;
+            --accent: #3b82f6;
+            --accent-hover: #2563eb;
+            --radius: 10px;
+            --radius-sm: 6px;
+            --shadow: 0 4px 6px -1px rgba(0,0,0,.25), 0 2px 4px -2px rgba(0,0,0,.2);
+            --badge-idea: #3b82f6;
+            --badge-progress: #f59e0b;
+            --badge-done: #22c55e;
+        }
+        /* ── Global reset ──────────────────────────────────────── */
+        *, *::before, *::after { box-sizing: border-box; }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            margin: 0;
+            padding: 0;
+            line-height: 1.5;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            /* Prevent any stray horizontal scroll at root level */
+            overflow-x: hidden;
+        }
+        /* Responsive images/media — safe global rule */
+        img, video, svg, canvas { max-width: 100%; height: auto; }
+        .navbar {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: var(--bg-card);
+            border-bottom: 1px solid var(--border);
+            padding: 0.75rem 1.25rem;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            box-shadow: var(--shadow);
+            transition: box-shadow 0.2s ease;
+        }
+        .navbar-left { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+        .navbar .logo {
+            font-weight: 700;
+            font-size: 1.25rem;
+            color: var(--text);
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-family: inherit;
+            letter-spacing: -0.02em;
+            padding: 0.25rem 0;
+        }
+        .navbar .logo:hover { color: var(--accent); }
+        .navbar-search {
+            width: 220px;
+            max-width: 100%;
+            padding: 0.4rem 0.75rem;
+            font-size: 0.875rem;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            color: var(--text);
+            font-family: inherit;
+        }
+        .navbar-search::placeholder { color: var(--text-muted); }
+        .navbar-search:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 2px rgba(59,130,246,.2);
+        }
+        .navbar-progress {
+            font-size: 0.8125rem;
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+        .progress-bar-wrap {
+            width: 120px;
+            height: 6px;
+            background: var(--bg-elevated);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+        .progress-bar-fill {
+            height: 100%;
+            background: var(--badge-done);
+            border-radius: 999px;
+            transition: width .3s ease;
+        }
+        .navbar nav {
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+        .nav-btn {
+            color: var(--text-muted);
+            font-size: 0.9375rem;
+            font-weight: 500;
+            padding: 0.5rem 0.75rem;
+            border-radius: var(--radius-sm);
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-family: inherit;
+            transition: color .15s, background .15s;
+        }
+        .nav-btn:hover { color: var(--text); background: var(--bg-elevated); }
+        .main-wrap { max-width: 1400px; margin: 0 auto; padding: 1.5rem; }
+        h1 { margin: 0 0 1rem; font-size: 1.5rem; font-weight: 600; letter-spacing: -0.02em; }
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 1.25rem;
+        }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.5rem 1rem;
+            font-size: 0.9375rem;
+            font-weight: 500;
+            border-radius: var(--radius-sm);
+            text-decoration: none;
+            border: none;
+            cursor: pointer;
+            font-family: inherit;
+            transition: background .15s, color .15s;
+        }
+        .btn-primary { background: var(--accent); color: #fff; }
+        .btn-primary:hover { background: var(--accent-hover); }
+        .btn-ghost { background: transparent; color: var(--text-muted); }
+        .btn-ghost:hover { color: var(--text); background: var(--bg-elevated); }
+        .btn-danger { background: #dc2626; color: #fff; }
+        .btn-danger:hover { background: #b91c1c; }
+        .btn-link { background: none; color: var(--accent); padding: 0; }
+        .btn-link:hover { background: none; color: var(--accent-hover); text-decoration: underline; }
+        .badge {
+            display: inline-block;
+            padding: 0.25rem 0.6rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            border-radius: 9999px;
+            text-transform: capitalize;
+        }
+        .badge-idea { background: rgba(59,130,246,.25); color: #93c5fd; }
+        .badge-progress { background: rgba(245,158,11,.25); color: #fcd34d; }
+        .badge-done { background: rgba(34,197,94,.25); color: #86efac; }
+        main a { color: var(--accent); text-decoration: none; }
+        main a:hover { text-decoration: underline; }
+        .text-muted { color: var(--text-muted); font-size: 0.875rem; }
+        input[type="text"], input[type="email"], input[type="password"], input[type="url"], input[type="date"],
+        textarea, select {
+            width: 100%;
+            max-width: 400px;
+            padding: 0.5rem 0.75rem;
+            font-size: 0.9375rem;
+            font-family: inherit;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            color: var(--text);
+            margin: 0.25rem 0 1rem;
+        }
+        input:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 2px rgba(59,130,246,.25);
+        }
+        label { display: block; margin-top: 0.5rem; color: var(--text-muted); font-size: 0.875rem; }
+        .helptext { font-size: 0.8125rem; color: var(--text-muted); margin-top: -0.5rem; margin-bottom: 0.5rem; }
+        .errorlist { color: #f87171; font-size: 0.875rem; margin: 0.25rem 0; padding-left: 1.25rem; }
+        /* Command palette */
+        .command-palette-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,.6);
+            z-index: 2000;
+            align-items: flex-start;
+            justify-content: center;
+            padding: 10vh 1rem 0;
+        }
+        .command-palette-overlay.open { display: flex; }
+        .command-palette {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,.5);
+            width: 100%;
+            max-width: 420px;
+            overflow: hidden;
+        }
+        .command-palette input {
+            width: 100%;
+            max-width: none;
+            margin: 0;
+            padding: 0.75rem 1rem;
+            border: none;
+            border-bottom: 1px solid var(--border);
+            border-radius: 0;
+        }
+        .command-palette-options { padding: 0.5rem; max-height: 280px; overflow-y: auto; }
+        .command-palette-option {
+            display: block;
+            width: 100%;
+            padding: 0.6rem 0.75rem;
+            text-align: left;
+            background: none;
+            border: none;
+            border-radius: var(--radius-sm);
+            color: var(--text);
+            font-size: 0.9375rem;
+            font-family: inherit;
+            cursor: pointer;
+        }
+        .command-palette-option:hover { background: var(--bg-elevated); }
+        /* ── Responsive: Mobile ──────────────────────────────── */
+        @media (max-width: 768px) {
+            /* Navbar */
+            .navbar {
+                padding: 0.6rem 1rem;
+                gap: 0.5rem;
+                flex-wrap: wrap;
+            }
+            .navbar-left {
+                gap: 0.5rem;
+                flex: 1 1 auto;
+                min-width: 0;
+            }
+            .navbar-progress, .progress-bar-wrap { display: none; }
+            .navbar-search {
+                width: 100%;
+                max-width: none;
+                flex: 1 1 120px;
+                min-width: 80px;
+            }
+            /* Nav buttons: smaller tap targets but still ≥44px height */
+            .nav-btn {
+                padding: 0.4rem 0.6rem;
+                font-size: 0.875rem;
+                min-height: 44px;
+            }
+            /* Workspace dropdown — keep it on screen */
+            .workspace-dropdown {
+                left: 0;
+                right: auto;
+                min-width: 180px;
+                max-width: calc(100vw - 2rem);
+            }
+            /* Notification dropdown — full width on mobile, stay on screen */
+            .nav-notifications-dropdown {
+                position: fixed;
+                top: auto;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                min-width: unset;
+                max-width: 100%;
+                max-height: 65vh;
+                border-radius: var(--radius) var(--radius) 0 0;
+                border-left: none;
+                border-right: none;
+                border-bottom: none;
+                margin-top: 0;
+            }
+            /* Nav dropdown (avatar) */
+            .nav-dropdown {
+                right: 0;
+                left: auto;
+                min-width: 160px;
+                max-width: calc(100vw - 1rem);
+            }
+            /* Main content padding */
+            .main-wrap {
+                padding: 1rem 0.875rem;
+            }
+            /* Form inputs: full width on mobile */
+            input[type="text"], input[type="email"], input[type="password"],
+            input[type="url"], input[type="date"], textarea, select {
+                max-width: 100%;
+                font-size: 1rem; /* prevent iOS zoom on focus (must be 16px+) */
+            }
+            /* Buttons: ensure ≥44px tap target */
+            .btn {
+                min-height: 44px;
+                padding: 0.6rem 1rem;
+            }
+            /* Team members mini avatars: hide on very small */
+            .nav-team-members { display: none; }
+        }
+        @media (max-width: 480px) {
+            .navbar { gap: 0.4rem; }
+            /* Hide "Dashboard" text on very small screens — keep icon-btn */
+            .navbar nav > a.nav-btn { display: none; }
+            h1 { font-size: 1.25rem; }
+        }
+        .nav-avatar-wrap { position: relative; display: inline-block; }
+        .nav-avatar-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.25rem 0.5rem;
+            border: none;
+            background: none;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            color: var(--text);
+            font-size: 0.9375rem;
+            font-family: inherit;
+        }
+        .nav-avatar-btn:hover { background: var(--bg-elevated); }
+        .nav-avatar-btn img, .nav-avatar-placeholder {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+        .nav-avatar-placeholder {
+            background: var(--bg-elevated);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+        .nav-dropdown {
+            position: absolute;
+            top: 100%;
+            right: 0;
+            margin-top: 0.35rem;
+            min-width: 180px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: 0 10px 40px rgba(0,0,0,.3);
+            padding: 0.35rem;
+            z-index: 150;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-4px);
+            transition: opacity 0.15s, visibility 0.15s, transform 0.15s;
+        }
+        .nav-dropdown.open {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+        .nav-dropdown a, .nav-dropdown button {
+            display: block;
+            width: 100%;
+            padding: 0.5rem 0.75rem;
+            text-align: left;
+            border: none;
+            background: none;
+            border-radius: var(--radius-sm);
+            color: var(--text);
+            font-size: 0.9375rem;
+            font-family: inherit;
+            cursor: pointer;
+            text-decoration: none;
+        }
+        .nav-dropdown a:hover, .nav-dropdown button:hover { background: var(--bg-elevated); }
+        .nav-dropdown .divider { height: 1px; background: var(--border); margin: 0.35rem 0; }
+        .workspace-wrap { position: relative; display: inline-block; }
+        .workspace-btn {
+            display: inline-flex; align-items: center; gap: 0.35rem;
+            padding: 0.4rem 0.65rem; font-size: 0.8125rem;
+            background: var(--bg-elevated); border: 1px solid var(--border);
+            border-radius: var(--radius-sm); color: var(--text);
+            cursor: pointer; font-family: inherit;
+        }
+        .workspace-btn:hover { border-color: var(--accent); }
+        .workspace-dropdown {
+            position: absolute; top: 100%; left: 0; margin-top: 0.25rem;
+            min-width: 200px; background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: var(--radius); box-shadow: 0 10px 40px rgba(0,0,0,.3);
+            padding: 0.35rem; z-index: 150;
+            opacity: 0; visibility: hidden; transform: translateY(-4px);
+            transition: opacity 0.15s, visibility 0.15s, transform 0.15s;
+        }
+        .workspace-dropdown.open { opacity: 1; visibility: visible; transform: translateY(0); }
+        .workspace-dropdown a { display: block; padding: 0.5rem 0.75rem; border-radius: var(--radius-sm); color: var(--text); text-decoration: none; font-size: 0.875rem; }
+        .workspace-dropdown a:hover { background: var(--bg-elevated); }
+        .workspace-dropdown a.active { background: rgba(59, 130, 246, 0.15); color: var(--accent); font-weight: 500; }
+        .nav-bell-wrap { position: relative; display: inline-block; }
+        .nav-bell-btn {
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 36px; height: 36px; border: none; background: var(--bg-elevated);
+            border-radius: var(--radius-sm); color: var(--text-muted); cursor: pointer;
+            font-size: 1.1rem; padding: 0;
+        }
+        .nav-bell-btn:hover { color: var(--text); background: var(--border); }
+        .nav-bell-btn .badge-dot {
+            position: absolute; top: 6px; right: 6px; width: 8px; height: 8px;
+            background: var(--accent); border-radius: 50%; display: none;
+        }
+        .nav-bell-btn.has-unread .badge-dot { display: block; }
+        .nav-notifications-dropdown {
+            position: absolute; top: 100%; right: 0; margin-top: 0.35rem;
+            min-width: 320px; max-width: 360px; max-height: 400px; overflow-y: auto;
+            background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: var(--radius); box-shadow: 0 10px 40px rgba(0,0,0,.3);
+            padding: 0.35rem; z-index: 150;
+            opacity: 0; visibility: hidden; transform: translateY(-4px);
+            transition: opacity 0.15s, visibility 0.15s, transform 0.15s;
+        }
+        .nav-notifications-dropdown.open { opacity: 1; visibility: visible; transform: translateY(0); }
+        .nav-notifications-header {
+            padding: 0.6rem 0.75rem; font-size: 0.6875rem; font-weight: 600; text-transform: uppercase;
+            letter-spacing: 0.06em; color: var(--text-muted); border-bottom: 1px solid var(--border);
+        }
+        .nav-notification-item {
+            display: block; width: 100%; padding: 0.65rem 0.75rem; padding-left: 0.9rem; text-align: left;
+            border: none; background: none; border-radius: 0; border-left: 3px solid transparent;
+            color: var(--text); font-size: 0.875rem; font-family: inherit; cursor: pointer;
+            text-decoration: none; margin-bottom: 0; border-bottom: 1px solid var(--border);
+            transition: background 0.12s ease;
+        }
+        .nav-notification-item:last-child { border-bottom: none; }
+        .nav-notification-item:hover { background: var(--bg-elevated); }
+        .nav-notification-item.unread { font-weight: 500; border-left-color: var(--accent); background: rgba(59, 130, 246, 0.06); }
+        .nav-notification-item.unread:hover { background: rgba(59, 130, 246, 0.1); }
+        .nav-notification-item small { font-size: 0.75rem; font-weight: 400; }
+        .nav-team-members {
+            display: flex; align-items: center; gap: 0.5rem; margin-left: 0.5rem;
+            font-size: 0.8125rem; color: var(--text-muted);
+        }
+        .nav-team-members .member-avatar { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; border: 1px solid var(--border); }
+        .nav-team-members .member-initial { width: 24px; height: 24px; border-radius: 50%; background: var(--bg-elevated); font-size: 0.7rem; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; color: var(--text-muted); }
+        {% block extra_css %}{% endblock %}
+    </style>
+</head>
+<body>
+    <header class="navbar">
+        <div class="navbar-left">
+            <button type="button" class="logo nav-btn" onclick="window.location.href='{% url 'dashboard' %}'">Project101</button>
+            {% if user.is_authenticated %}
+            <input type="text" class="navbar-search" id="global-search" placeholder="Search projects..." autocomplete="off" aria-label="Search projects">
+            <div class="navbar-progress" id="navbar-progress">
+                Projects Completed: <strong>{{ challenge_completed }}</strong> / {{ challenge_total }}
+            </div>
+            <div class="progress-bar-wrap" title="Challenge progress">
+                <div class="progress-bar-fill" id="progress-bar-fill" style="width: {% widthratio challenge_completed challenge_total 100 %}%;"></div>
+            </div>
+            {% endif %}
+        </div>
+        <nav>
+            {% if user.is_authenticated %}
+            <div class="nav-bell-wrap">
+                <button type="button" class="nav-bell-btn" id="nav-bell-btn" aria-label="Notifications" title="Notifications">
+                    <span aria-hidden="true">🔔</span>
+                    <span class="badge-dot" id="nav-bell-dot"></span>
+                </button>
+                <div class="nav-notifications-dropdown" id="nav-notifications-dropdown">
+                    <div class="nav-notifications-header">Notifications</div>
+                    <div id="nav-notifications-list">Loading…</div>
+                    <div id="nav-notifications-empty" style="display: none; padding: 1.25rem 1rem; text-align: center; color: var(--text-muted); font-size: 0.875rem;">No notifications in this workspace</div>
+                </div>
+            </div>
+            <div class="workspace-wrap">
+                <button type="button" class="workspace-btn" id="workspace-btn" aria-haspopup="true" aria-expanded="false">
+                    {% if current_team %}{{ current_team.name }}{% else %}Personal{% endif %} ▾
+                </button>
+                <div class="workspace-dropdown" id="workspace-dropdown" role="menu">
+                    <a href="{% url 'project_list' %}" role="menuitem" class="{% if not current_team or current_team.is_personal %}active{% endif %}">Personal</a>
+                    {% for t in user_teams %}
+                    {% if not t.is_personal %}
+                    <a href="{% url 'project_list' %}?workspace={{ t.pk }}" role="menuitem" class="{% if current_team and current_team.pk == t.pk %}active{% endif %}">{{ t.name }}</a>
+                    {% endif %}
+                    {% endfor %}
+                    <a href="{% url 'team_create' %}" role="menuitem" style="margin-top: 0.35rem; padding-top: 0.5rem; border-top: 1px solid var(--border);">Create new workspace</a>
+                    <a href="{% url 'team_list' %}" role="menuitem">Manage workspaces →</a>
+                </div>
+            </div>
+            {% if current_team and current_team_members %}
+            <div class="nav-team-members" title="Team members">
+                {% for m in current_team_members %}
+                {% if m.avatar_url %}<img src="{{ m.avatar_url }}" alt="" class="member-avatar" title="{{ m.username }}">{% else %}<span class="member-initial" title="{{ m.username }}">{{ m.username|slice:":1"|upper }}</span>{% endif %}
+                {% endfor %}
+            </div>
+            {% endif %}
+            <a href="{% if current_team %}{% url 'dashboard' %}?workspace={{ current_team.pk }}{% else %}{% url 'dashboard' %}{% endif %}" class="nav-btn" style="text-decoration: none; color: inherit;">Dashboard</a>
+            <div class="nav-avatar-wrap">
+              <button type="button" class="nav-avatar-btn" id="nav-avatar-btn" aria-haspopup="true" aria-expanded="false" aria-label="Account menu">
+                {% if user_profile.avatar %}
+                <img src="{{ user_profile.avatar.url }}" alt="">
+                {% else %}
+                <span class="nav-avatar-placeholder">{{ user.get_full_name|default:user.username|slice:":1"|upper }}</span>
+                {% endif %}
+              </button>
+              <div class="nav-dropdown" id="nav-dropdown" role="menu" aria-label="Account menu">
+                <a href="{% url 'public_profile' user.username %}" role="menuitem">Profile</a>
+                <a href="{% url 'settings' %}" role="menuitem">Settings</a>
+                <div class="divider"></div>
+                <form action="{% url 'account_logout' %}" method="post" style="margin: 0;">
+                  {% csrf_token %}
+                  <button type="submit" role="menuitem">Logout</button>
+                </form>
+              </div>
+            </div>
+            {% else %}
+            <button type="button" class="nav-btn" onclick="window.location.href='{% url 'account_login' %}'">Login</button>
+            <button type="button" class="nav-btn" onclick="window.location.href='{% url 'account_signup' %}'">Register</button>
+            {% endif %}
+        </nav>
+    </header>
+    <main class="main-wrap">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Command palette (Ctrl+K) -->
+    <div class="command-palette-overlay" id="command-palette-overlay" aria-hidden="true">
+        <div class="command-palette">
+            <input type="text" id="command-palette-input" placeholder="Type a command..." autocomplete="off" aria-label="Command">
+            <div class="command-palette-options">
+                <button type="button" class="command-palette-option" data-action="create">Create project</button>
+                <button type="button" class="command-palette-option" data-action="projects">Open projects</button>
+                <button type="button" class="command-palette-option" data-action="search">Search projects</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
+    <script>
+    (function() {
+        function getCsrfToken() {
+            var m = document.querySelector('meta[name="csrf-token"]');
+            return m ? m.getAttribute('content') : '';
+        }
+        window.getCsrfToken = getCsrfToken;
+
+        var avatarBtn = document.getElementById('nav-avatar-btn');
+        var navDropdown = document.getElementById('nav-dropdown');
+        if (avatarBtn && navDropdown) {
+            avatarBtn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                var open = navDropdown.classList.toggle('open');
+                avatarBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+                var wsDrop = document.getElementById('workspace-dropdown');
+                if (wsDrop) wsDrop.classList.remove('open');
+            });
+            document.addEventListener('click', function() {
+                navDropdown.classList.remove('open');
+                avatarBtn.setAttribute('aria-expanded', 'false');
+            });
+            navDropdown.addEventListener('click', function(e) { e.stopPropagation(); });
+        }
+        var workspaceBtn = document.getElementById('workspace-btn');
+        var workspaceDropdown = document.getElementById('workspace-dropdown');
+        if (workspaceBtn && workspaceDropdown) {
+            workspaceBtn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                workspaceDropdown.classList.toggle('open');
+                workspaceBtn.setAttribute('aria-expanded', workspaceDropdown.classList.contains('open'));
+                var nd = document.getElementById('nav-dropdown');
+                if (nd) nd.classList.remove('open');
+            });
+            document.addEventListener('click', function() {
+                workspaceDropdown.classList.remove('open');
+                workspaceBtn.setAttribute('aria-expanded', 'false');
+            });
+            workspaceDropdown.addEventListener('click', function(e) { e.stopPropagation(); });
+        }
+
+        var navBellBtn = document.getElementById('nav-bell-btn');
+        var navNotificationsDropdown = document.getElementById('nav-notifications-dropdown');
+        var navNotificationsList = document.getElementById('nav-notifications-list');
+        var navNotificationsEmpty = document.getElementById('nav-notifications-empty');
+        var navBellDot = document.getElementById('nav-bell-dot');
+        function loadNotifications() {
+            var params = new URLSearchParams(window.location.search);
+            var ws = params.get('workspace');
+            var url = '/api/notifications/' + (ws ? '?workspace=' + encodeURIComponent(ws) : '');
+            fetch(url, { headers: { 'Accept': 'application/json' } })
+                .then(function(r) { return r.json(); })
+                .then(function(data) {
+                    if (data.unread_count > 0) navBellBtn.classList.add('has-unread');
+                    else navBellBtn.classList.remove('has-unread');
+                    var items = data.notifications || [];
+                    if (items.length === 0) {
+                        navNotificationsList.style.display = 'none';
+                        navNotificationsEmpty.style.display = 'block';
+                    } else {
+                        navNotificationsEmpty.style.display = 'none';
+                        navNotificationsList.style.display = 'block';
+                        navNotificationsList.innerHTML = items.map(function(n) {
+                            var cls = n.read ? '' : ' unread';
+                            var href = (n.link && n.link.trim()) ? (n.link.indexOf('/') === 0 ? n.link : '/' + n.link) : '#';
+                            return '<a href="' + href + '" class="nav-notification-item' + cls + '" data-id="' + n.id + '" data-read="' + (n.read ? 'true' : 'false') + '">' +
+                                (n.message || '').replace(/</g, '&lt;').replace(/>/g, '&gt;') +
+                                '<br><small style="color: var(--text-muted);">' + (n.created_at ? new Date(n.created_at).toLocaleString() : '') + '</small></a>';
+                        }).join('');
+                        navNotificationsList.querySelectorAll('.nav-notification-item').forEach(function(el) {
+                            el.addEventListener('click', function(e) {
+                                var id = el.getAttribute('data-id');
+                                if (id && el.getAttribute('data-read') !== 'true') {
+                                    fetch('/api/notifications/' + id + '/read/', {
+                                        method: 'POST',
+                                        headers: { 'X-CSRFToken': getCsrfToken(), 'Accept': 'application/json' }
+                                    });
+                                }
+                            });
+                        });
+                    }
+                });
+        }
+        if (navBellBtn && navNotificationsDropdown) {
+            navBellBtn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                navNotificationsDropdown.classList.toggle('open');
+                if (navNotificationsDropdown.classList.contains('open')) loadNotifications();
+                var nd = document.getElementById('nav-dropdown');
+                var wsDrop = document.getElementById('workspace-dropdown');
+                if (nd) nd.classList.remove('open');
+                if (wsDrop) wsDrop.classList.remove('open');
+            });
+            document.addEventListener('click', function() {
+                navNotificationsDropdown.classList.remove('open');
+            });
+            navNotificationsDropdown.addEventListener('click', function(e) { e.stopPropagation(); });
+        }
+        if (navBellBtn) loadNotifications();
+
+        window.Project101Toast = function(msg, type) {
+            if (typeof Toastify !== 'undefined') {
+                Toastify({
+                    text: msg,
+                    duration: 3000,
+                    gravity: 'top',
+                    position: 'right',
+                    style: { background: type === 'error' ? '#dc2626' : (type === 'success' ? '#22c55e' : '#1f2937'), borderRadius: '8px' }
+                }).showToast();
+            } else { console.log(msg); }
+        };
+
+        var overlay = document.getElementById('command-palette-overlay');
+        var input = document.getElementById('command-palette-input');
+        if (overlay && input) {
+            document.addEventListener('keydown', function(e) {
+                if (e.ctrlKey && e.key === 'k') {
+                    e.preventDefault();
+                    overlay.classList.toggle('open');
+                    overlay.setAttribute('aria-hidden', overlay.classList.contains('open') ? 'false' : 'true');
+                    if (overlay.classList.contains('open')) {
+                        input.value = '';
+                        input.focus();
+                    }
+                }
+                if (e.key === 'Escape') {
+                    overlay.classList.remove('open');
+                    overlay.setAttribute('aria-hidden', 'true');
+                }
+                if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                    var target = e.target;
+                    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
+                    e.preventDefault();
+                    var gs = document.getElementById('global-search');
+                    if (gs) { gs.focus(); }
+                }
+            });
+            overlay.querySelectorAll('.command-palette-option').forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    var action = this.getAttribute('data-action');
+                    overlay.classList.remove('open');
+                    if (action === 'create') window.location.href = '{% url "project_list" %}#create';
+                    if (action === 'projects') window.location.href = '{% url "project_list" %}';
+                    if (action === 'search') { document.getElementById('global-search') && document.getElementById('global-search').focus(); }
+                });
+            });
+        }
+
+        var globalSearch = document.getElementById('global-search');
+        if (globalSearch) {
+            globalSearch.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    var q = this.value.trim();
+                    if (q) window.location.href = '{% url "project_list" %}?q=' + encodeURIComponent(q);
+                }
+            });
+        }
+    })();
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

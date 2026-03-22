@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+
+{% block title %}Delete {{ project.title }} - Project101{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 480px;">
+  <h1>Delete project</h1>
+  <p>Are you sure you want to delete <strong>{{ project.title }}</strong>?</p>
+  <form method="post" style="margin-top: 1rem; display: flex; gap: 0.5rem;">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-danger">Yes, delete</button>
+    <button type="button" class="btn btn-ghost" onclick="window.location.href='{% url 'project_detail' project.pk %}'">Cancel</button>
+  </form>
+</div>
+{% endblock %}

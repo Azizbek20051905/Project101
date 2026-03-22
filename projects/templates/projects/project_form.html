@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if project %}Edit{% else %}Create{% endif %} Project - Project101{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 480px;">
+  <h1>{% if project %}Edit project{% else %}Create project{% endif %}</h1>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <p style="display: flex; gap: 0.5rem; margin-top: 1rem;">
+      <button type="submit" class="btn btn-primary">{% if project %}Save changes{% else %}Create project{% endif %}</button>
+      <button type="button" class="btn btn-ghost" onclick="window.location.href='{% url 'project_list' %}'">Cancel</button>
+    </p>
+  </form>
+</div>
+{% endblock %}

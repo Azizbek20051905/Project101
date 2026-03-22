@@ -1,0 +1,121 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ project.title }} - Project101{% endblock %}
+
+{% block extra_css %}
+.project-detail-wrap { max-width: 720px; margin: 0 auto; }
+.project-detail-wrap .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: 0 4px 6px -1px rgba(0,0,0,.2); }
+.project-detail-wrap .badge { font-size: 0.8125rem; padding: 0.25rem 0.5rem; border-radius: 6px; }
+.discussion-panel { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem; margin-top: 1.5rem; box-shadow: 0 4px 6px -1px rgba(0,0,0,.2); }
+.discussion-panel h2 { font-size: 1rem; font-weight: 600; color: var(--text); margin: 0 0 1rem; }
+.discussion-list { list-style: none; padding: 0; margin: 0 0 1.25rem; }
+.discussion-list li { margin-bottom: 1rem; }
+.comment-bubble { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 12px; padding: 0.75rem 1rem; max-width: 100%; }
+.comment-bubble .comment-meta { font-size: 0.8125rem; margin-bottom: 0.35rem; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.comment-bubble .comment-username { font-weight: 600; color: var(--accent); }
+.comment-bubble .comment-time { color: var(--text-muted); font-weight: 400; }
+.comment-bubble .comment-text { font-size: 0.9375rem; color: var(--text); line-height: 1.5; white-space: pre-wrap; word-break: break-word; margin: 0; }
+.discussion-empty { text-align: center; padding: 1.5rem; color: var(--text-muted); font-size: 0.9375rem; border: 1px dashed var(--border); border-radius: var(--radius-sm); }
+.comment-form { margin-top: 1rem; }
+.comment-form textarea { width: 100%; padding: 0.75rem 1rem; font-size: 0.9375rem; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text); resize: vertical; min-height: 80px; font-family: inherit; }
+.comment-form textarea::placeholder { color: var(--text-muted); }
+.comment-form textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px rgba(59,130,246,.2); }
+.comment-form .form-actions { margin-top: 0.5rem; }
+.comment-form .btn { padding: 0.5rem 1rem; font-size: 0.875rem; border-radius: 6px; cursor: pointer; font-weight: 500; }
+.comment-form .btn-primary { background: var(--accent); color: #fff; border: none; }
+.comment-form .btn-primary:hover { background: var(--accent-hover); }
+.comment-form .errorlist { list-style: none; padding: 0; margin: 0 0 0.5rem; font-size: 0.875rem; color: #f87171; }
+.attachments-panel { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem; margin-top: 1.5rem; box-shadow: 0 4px 6px -1px rgba(0,0,0,.2); }
+.attachments-panel h2 { font-size: 1rem; font-weight: 600; color: var(--text); margin: 0 0 1rem; }
+.attachments-list { list-style: none; padding: 0; margin: 0 0 1.25rem; }
+.attachments-list li { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.6rem 0.75rem; border-radius: var(--radius-sm); margin-bottom: 0.35rem; background: var(--bg-elevated); border: 1px solid var(--border); }
+.attachments-list li a { color: var(--accent); text-decoration: none; font-size: 0.9375rem; font-weight: 500; }
+.attachments-list li a:hover { text-decoration: underline; }
+.attachments-meta { font-size: 0.8125rem; color: var(--text-muted); }
+.attachment-upload-form { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+.attachment-upload-form input[type="file"] { font-size: 0.875rem; color: var(--text); }
+.attachment-upload-form .form-actions { margin-top: 0.5rem; }
+.attachments-empty { text-align: center; padding: 1.5rem; color: var(--text-muted); font-size: 0.9375rem; border: 1px dashed var(--border); border-radius: var(--radius-sm); }
+.project-detail-wrap .tag-pill-detail:hover { opacity: 0.9; }
+{% endblock %}
+
+{% block content %}
+<div class="project-detail-wrap">
+  <div class="card">
+    <h1 style="margin: 0 0 0.5rem; font-size: 1.5rem;">{{ project.title }}</h1>
+    <p><span class="badge badge-{{ project.status }}">{{ project.get_status_display }}</span></p>
+    {% if project_tags %}
+    <p class="project-detail-tags" style="margin: 0.5rem 0; display: flex; flex-wrap: wrap; gap: 0.25rem;">
+      {% for t in project_tags %}
+      <a href="{% url 'project_list' %}?tag={{ t.slug }}{% if current_team and not current_team.is_personal %}&workspace={{ current_team.pk }}{% endif %}" class="tag-pill-detail" style="font-size: 0.75rem; padding: 0.2rem 0.5rem; border-radius: 999px; text-decoration: none; color: #fff; background: {{ t.color|default:'#6b7280' }};">{{ t.name }}</a>
+      {% endfor %}
+    </p>
+    {% endif %}
+    {% if project.description %}
+    <p style="margin: 1rem 0; color: var(--text-muted); line-height: 1.5;">{{ project.description }}</p>
+    {% endif %}
+    <p class="text-muted" style="font-size: 0.875rem;"><strong style="color: var(--text-muted);">Start date:</strong> {{ project.start_date|default:"—" }}</p>
+    <p class="text-muted" style="font-size: 0.875rem;"><strong style="color: var(--text-muted);">End date:</strong> {{ project.end_date|default:"—" }}</p>
+    <p class="text-muted" style="font-size: 0.875rem;"><strong style="color: var(--text-muted);">Created:</strong> {{ project.created_at|date:"F d, Y H:i" }}</p>
+
+    <p style="margin-top: 1.5rem; display: flex; gap: 0.5rem; flex-wrap: wrap;">
+      <button type="button" class="btn btn-primary" onclick="window.location.href='{% url 'project_update' project.pk %}'">Edit</button>
+      <button type="button" class="btn btn-ghost" onclick="window.location.href='{% url 'project_delete' project.pk %}'">Delete</button>
+      <button type="button" class="btn btn-ghost" onclick="window.location.href='{% url 'project_list' %}'">Back to list</button>
+    </p>
+  </div>
+
+  <div class="discussion-panel" id="discussion">
+    <h2>Discussion</h2>
+    <ul class="discussion-list">
+      {% for comment in comments %}
+      <li>
+        <div class="comment-bubble">
+          <div class="comment-meta">
+            <span class="comment-username">{{ comment.user.username }}</span>
+            <span class="comment-time">{{ comment.created_at|date:"M d, Y H:i" }}</span>
+          </div>
+          <p class="comment-text">{{ comment.text }}</p>
+        </div>
+      </li>
+      {% empty %}
+      <li class="discussion-empty">No comments yet. Start the discussion below.</li>
+      {% endfor %}
+    </ul>
+
+    <form method="post" action="{% url 'add_comment' project.pk %}" class="comment-form">
+      {% csrf_token %}
+      {{ comment_form.text }}
+      {% if comment_form.text.errors %}
+      <ul class="errorlist">{% for error in comment_form.text.errors %}<li>{{ error }}</li>{% endfor %}</ul>
+      {% endif %}
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Add comment</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="attachments-panel" id="attachments">
+    <h2>Attachments</h2>
+    <ul class="attachments-list">
+      {% for att in attachments %}
+      <li>
+        <div>
+          <a href="{{ att.file.url }}" download>{{ att.get_filename }}</a>
+          <div class="attachments-meta">{{ att.uploaded_by.username }} · {{ att.created_at|date:"M d, Y H:i" }}</div>
+        </div>
+      </li>
+      {% empty %}
+      <li class="attachments-empty">No files yet. Upload a document, image, or design file below.</li>
+      {% endfor %}
+    </ul>
+    <form method="post" action="{% url 'upload_attachment' project.pk %}" enctype="multipart/form-data" class="attachment-upload-form">
+      {% csrf_token %}
+      <input type="file" name="file" accept="*/*" aria-label="Choose file">
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Upload file</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
